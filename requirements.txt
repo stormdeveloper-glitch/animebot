@@ -6,3 +6,4 @@ asyncpg
 boto3
 yt-dlp
 cryptography
+firebase-admin

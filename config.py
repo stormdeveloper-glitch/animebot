@@ -61,6 +61,19 @@ GOOGLE_CLIENT_ID     = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 GOOGLE_REDIRECT_URI  = os.getenv("GOOGLE_REDIRECT_URI", "")  # https://yoursite.railway.app/callback
 
+# Firebase (sayt + Flutter ilova uchun umumiy backend)
+FIREBASE_PROJECT_ID  = os.getenv("FIREBASE_PROJECT_ID", "animebot-uz")
+FIREBASE_CREDENTIALS = os.getenv("FIREBASE_CREDENTIALS", "")  # service account JSON fayl yo'li yoki JSON matni
+# Web config maxfiy emas (brauzerga beriladi), himoya Security Rules orqali
+FIREBASE_WEB_CONFIG = {
+    "apiKey": os.getenv("FIREBASE_API_KEY", "AIzaSyAErcdR6YBbOyRtsc-JmCj99EqY4N5nbOk"),
+    "authDomain": f"{FIREBASE_PROJECT_ID}.firebaseapp.com",
+    "projectId": FIREBASE_PROJECT_ID,
+    "storageBucket": f"{FIREBASE_PROJECT_ID}.firebasestorage.app",
+    "messagingSenderId": os.getenv("FIREBASE_SENDER_ID", "821095843200"),
+    "appId": os.getenv("FIREBASE_WEB_APP_ID", "1:821095843200:web:b7f8d86827d317c2612d65"),
+}
+
 # Spotify OAuth
 SPOTIFY_CLIENT_ID     = os.getenv("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET", "")

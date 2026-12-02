@@ -36,6 +36,7 @@ from config import (
     WEB_RATE_LIMIT_PER_MIN, WEB_API_RATE_LIMIT_PER_MIN,
     WEB_MEDIA_RATE_LIMIT_PER_MIN, WEB_MAX_CONCURRENT_REQUESTS,
     WEB_REQUEST_TIMEOUT_SECONDS,
+    FIREBASE_WEB_CONFIG,
 )
 from database import ensure_ai_tables_sqlite
 from utils.ai_assistant import generate_anime_tavsif
@@ -1135,6 +1136,20 @@ async def anime_poster(request):
     if fallback_url:
         raise web.HTTPFound(fallback_url)
     raise web.HTTPNotFound()
+
+
+async def api_firebase_config(request):
+    """Sayt/ilova uchun Firebase web config (ochiq ma'lumot)."""
+    return web.json_response(FIREBASE_WEB_CONFIG)
+
+
+async def api_app_me(request):
+    """Ilova so'rovi namunasi: Firebase ID token bilan keladi, foydalanuvchini qaytaradi."""
+    from utils.firebase import user_from_request
+    user = await user_from_request(request)
+    if not user:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    return web.json_response({"uid": user["uid"], "email": user.get("email"), "name": user.get("name")})
 
 
 async def api_bot_info(request):
@@ -3930,6 +3945,8 @@ def create_app():
     app.router.add_get("/api/animes", api_animes)
     app.router.add_get("/api/animes/{anime_id}", api_anime_detail)
     app.router.add_get("/api/bot-info", api_bot_info)
+    app.router.add_get("/api/firebase/config", api_firebase_config)
+    app.router.add_get("/api/app/me", api_app_me)
     app.router.add_get("/bot-icon", bot_icon)
     app.router.add_get("/poster/{anime_id}", anime_poster)
     app.router.add_get("/api/admins", api_admins)
