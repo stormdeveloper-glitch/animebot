@@ -1,0 +1,44 @@
+import 'dart:io';
+
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// Videolar ilovaning shaxsiy data papkasida saqlanadi (boshqa ilovalar ko'rmaydi).
+/// TDLib ham fayllarini shu papka ichiga yozadi, shuning uchun tozalash hammasini qamraydi.
+class VideoCache {
+  static Future<Directory> dir() async {
+    final d = Directory('${(await getApplicationSupportDirectory()).path}/videos');
+    return d.create(recursive: true);
+  }
+
+  static Future<int> sizeBytes() async {
+    var total = 0;
+    await for (final f in (await dir()).list(recursive: true)) {
+      if (f is File) total += await f.length();
+    }
+    return total;
+  }
+
+  static Future<void> clear() async {
+    final d = await dir();
+    await d.delete(recursive: true);
+    await d.create();
+  }
+
+  /// Galereyaga nusxa ko'chiradi; asl fayl keshda qoladi.
+  static Future<void> saveToGallery(String path) async {
+    if (!await Gal.hasPermission(toAlbum: true)) await Gal.requestPermission(toAlbum: true);
+    await Gal.putVideo(path, album: 'AnimeBot');
+  }
+
+  static String formatSize(int bytes) {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    var v = bytes.toDouble();
+    var i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return '${v.toStringAsFixed(i == 0 ? 0 : 1)} ${units[i]}';
+  }
+}

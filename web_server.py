@@ -511,7 +511,7 @@ async def traffic_guard_middleware(request: web.Request, handler):
         return web.Response(status=404, text="Not found")
 
     path = request.path
-    if path.startswith("/media/"):
+    if path.startswith(("/media/", "/api/app/stream/")):
         limit_name = "global_media"
         limit = max(1, WEB_MEDIA_RATE_LIMIT_PER_MIN)
     elif path.startswith("/api/"):
@@ -532,7 +532,7 @@ async def traffic_guard_middleware(request: web.Request, handler):
         )
 
     async with _global_request_semaphore:
-        if path.startswith(("/media/", "/events")):
+        if path.startswith(("/media/", "/events", "/api/app/stream/")):
             return await handler(request)
         timeout_seconds = max(1, WEB_REQUEST_TIMEOUT_SECONDS)
         if path == "/api/ai/chat":
@@ -730,6 +730,12 @@ async def resolve_file_id(file_id: str) -> dict:
                     err_desc = data.get("description", "unknown")
                     too_big = "too big" in err_desc.lower()
                     print(f"[getFile] XATO — {err_desc} | file_id={file_id[:30]}...")
+                    from utils import tg_stream
+                    if too_big and tg_stream.enabled():
+                        # Bot API 20 MB dan kattasini bermaydi — /media uni MTProto orqali stream qiladi
+                        result = {"url": None, "type": "video", "too_big": False, "mtproto": True}
+                        _media_cache[file_id] = result
+                        return result
                     return {"url": None, "type": "video", "too_big": too_big}
     except Exception as e:
         print(f"[getFile] Exception: {e}")
@@ -877,6 +883,8 @@ async def media_proxy(request):
         raise web.HTTPFound(file_id)
 
     info = await resolve_file_id(file_id)
+    if info.get("mtproto"):
+        return await _mtproto_response(request, file_id)
     if not info["url"]:
         raise web.HTTPNotFound()
 
@@ -942,7 +950,7 @@ async def anime_media_info(request):
     info = await resolve_file_id(rams)
     return web.json_response({
         "type": info["type"],
-        "url": f"/media/{rams}" if info["url"] else None
+        "url": f"/media/{rams}" if info["url"] or info.get("mtproto") else None
     })
 
 
@@ -1086,10 +1094,67 @@ async def api_episodes(request):
         episodes.append({
             "data_id": r[0],
             "qism": r[1],
-            "video_url": f"/media/{r[2]}" if info.get("url") else None,
+            "video_url": f"/media/{r[2]}" if info.get("url") or info.get("mtproto") else None,
             "too_big": info.get("too_big", False),
         })
     return web.json_response({"episodes": episodes, "total": len(episodes)})
+
+
+async def api_app_episodes(request):
+    """Ilova uchun qismlar: file_id TDLib orqali Telegramdan stream qilinadi (app_guard tekshiradi)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT data_id, qism, file_id FROM anime_datas WHERE id=? ORDER BY qism ASC",
+            (request.match_info["anime_id"],)
+        ) as c:
+            rows = await c.fetchall()
+    episodes = [{"data_id": r[0], "qism": r[1]} for r in rows]  # file_id telefonga berilmaydi
+    return web.json_response({"episodes": episodes, "total": len(episodes)})
+
+
+async def _mtproto_response(request, file_id: str):
+    """file_id'ni Telegramdan MTProto orqali Range bilan stream qiladi (20 MB cheklovisiz)."""
+    from utils import tg_stream
+    if not tg_stream.enabled():
+        return web.json_response({"ok": False, "error": "stream_disabled"}, status=503)
+    try:
+        size = await tg_stream.file_size(file_id)
+    except Exception:
+        return web.json_response({"ok": False, "error": "telegram_error"}, status=502)
+
+    rng = request.headers.get("Range")
+    if rng:
+        span = tg_stream.parse_range(rng, size)
+        if span is None:
+            return web.Response(status=416, headers={"Content-Range": f"bytes */{size}"})
+        start, end = span
+    else:
+        start, end = 0, size - 1
+    resp = web.StreamResponse(status=206 if rng else 200, headers={
+        "Content-Type": "video/mp4",
+        "Accept-Ranges": "bytes",
+        "Content-Length": str(end - start + 1),
+        "Cache-Control": "no-store",
+        **({"Content-Range": f"bytes {start}-{end}/{size}"} if rng else {}),
+    })
+    await resp.prepare(request)
+    try:
+        async for part in tg_stream.iter_range(file_id, start, end):
+            await resp.write(part)
+    except ConnectionResetError:
+        pass  # player seek qilganda ulanishni uzadi — normal holat
+    return resp
+
+
+async def api_app_stream(request):
+    """Ilova uchun qism stream'i (app_guard tekshiradi)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT file_id FROM anime_datas WHERE data_id=?",
+                              (request.match_info["data_id"],)) as c:
+            row = await c.fetchone()
+    if not row:
+        return web.json_response({"ok": False, "error": "not_found"}, status=404)
+    return await _mtproto_response(request, row[0])
 
 
 async def _poster_page(request: web.Request, anime_id: str) -> web.Response:
@@ -1141,7 +1206,7 @@ async def anime_poster(request):
         if rams.startswith("http"):
             raise web.HTTPFound(rams)
         info = await resolve_file_id(rams)
-        if info["url"]:
+        if info["url"] or info.get("mtproto"):
             raise web.HTTPFound(f"/media/{rams}")
     fallback_url = await _fallback_poster_for_anime(anime_id)
     if fallback_url:
@@ -3958,6 +4023,8 @@ def create_app():
     app.router.add_get("/api/bot-info", api_bot_info)
     app.router.add_get("/api/firebase/config", api_firebase_config)
     app.router.add_get("/api/app/me", api_app_me)
+    app.router.add_get("/api/app/episodes/{anime_id}", api_app_episodes)
+    app.router.add_get("/api/app/stream/{data_id}", api_app_stream)
     app.router.add_get("/bot-icon", bot_icon)
     app.router.add_get("/poster/{anime_id}", anime_poster)
     app.router.add_get("/api/admins", api_admins)

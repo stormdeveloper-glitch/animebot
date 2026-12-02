@@ -7,3 +7,5 @@ boto3
 yt-dlp
 cryptography
 firebase-admin
+pyrofork
+tgcrypto-pyrofork
