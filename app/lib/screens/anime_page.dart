@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ad_banner.dart';
 import '../api.dart';
 import '../main.dart' show accent, card, muted;
 import 'player.dart';
@@ -18,6 +19,7 @@ class _AnimePageState extends State<AnimePage> {
   Widget build(BuildContext context) {
     final a = widget.anime;
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: CustomScrollView(slivers: [
         SliverAppBar(
           expandedHeight: 320,

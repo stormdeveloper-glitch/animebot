@@ -1,9 +1,11 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'ad_banner.dart';
 import 'api.dart';
 import 'screens/anime_page.dart';
 import 'screens/settings.dart';
@@ -30,6 +32,7 @@ Future<void> main() async {
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
   );
+  MobileAds.instance.initialize(); // kutmaymiz: ilova ochilishini sekinlashtirmasin
   runApp(const AnimeApp());
 }
 
@@ -70,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: SafeArea(
         child: FutureBuilder<List<Anime>>(
           future: _future,

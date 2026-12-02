@@ -36,7 +36,7 @@ from config import (
     WEB_RATE_LIMIT_PER_MIN, WEB_API_RATE_LIMIT_PER_MIN,
     WEB_MEDIA_RATE_LIMIT_PER_MIN, WEB_MAX_CONCURRENT_REQUESTS,
     WEB_REQUEST_TIMEOUT_SECONDS,
-    FIREBASE_WEB_CONFIG,
+    FIREBASE_WEB_CONFIG, ADSENSE_CLIENT,
 )
 from database import ensure_ai_tables_sqlite
 from utils.ai_assistant import generate_anime_tavsif
@@ -1306,6 +1306,17 @@ async def bot_icon(request):
     )
 
 
+_ADSENSE_OK = bool(re.fullmatch(r"ca-pub-\d{10,20}", ADSENSE_CLIENT))
+
+
+async def ads_txt(request):
+    """AdSense talab qiladigan /ads.txt."""
+    if not _ADSENSE_OK:
+        raise web.HTTPNotFound()
+    line = f"google.com, {ADSENSE_CLIENT[3:]}, DIRECT, f08c47fec0942fa0"
+    return web.Response(text=line + chr(10), content_type="text/plain")
+
+
 async def index(request, meta: dict | None = None):
     html_path = os.path.join(WEBAPP_DIR, "index.html")
     with open(html_path, "r", encoding="utf-8") as f:
@@ -1313,6 +1324,11 @@ async def index(request, meta: dict | None = None):
     # Dinamik qiymatlarni inject qilamiz
     html = html.replace("{{BOT_USERNAME}}", BOT_USERNAME or "")
     html = html.replace("{{GOOGLE_CLIENT_ID}}", GOOGLE_CLIENT_ID or "")
+    if _ADSENSE_OK:
+        # Auto ads: joylarni AdSense o'zi tanlaydi (panelda yoqiladi)
+        html = html.replace("</head>", (
+            '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+            f'?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script></head>'), 1)
     if meta:
         import html as html_module
 
@@ -4019,6 +4035,7 @@ def create_app():
         middlewares=[security_headers_middleware, traffic_guard_middleware, app_guard_middleware],
     )
     app.router.add_get("/", index)
+    app.router.add_get("/ads.txt", ads_txt)
     app.router.add_get("/ai", ai)
     app.router.add_static("/Ai", os.path.join(WEBAPP_DIR, "Ai"))
     app.router.add_get("/admin", serve_admin)

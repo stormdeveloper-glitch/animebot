@@ -85,6 +85,9 @@ APP_CHECK_REQUIRED = os.getenv("APP_CHECK_REQUIRED", "1") != "0"  # litsenziya: 
 TG_API_ID   = int(os.getenv("TG_API_ID", "0") or 0)   # my.telegram.org
 TG_API_HASH = os.getenv("TG_API_HASH", "")
 
+# Google AdSense (sayt): publisher ID, masalan ca-pub-1234567890123456. Bo'sh bo'lsa reklama o'chiq
+ADSENSE_CLIENT = os.getenv("ADSENSE_CLIENT", "").strip()
+
 # Spotify OAuth
 SPOTIFY_CLIENT_ID     = os.getenv("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET", "")

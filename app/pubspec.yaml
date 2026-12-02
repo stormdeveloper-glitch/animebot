@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   gal: ^3.0.1
+  google_mobile_ads: ^9.2.0
   http: ^1.6.0
   material_ui: ^1.1.0
   media_kit: ^1.2.6
