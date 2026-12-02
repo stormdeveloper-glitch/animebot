@@ -123,13 +123,26 @@ class _Download {
           await raf.close();
         }
       }
-      if (have == total) await part.rename(done.path);
+      if (have == total) await _finish();
     } catch (e) {
       if (!ready.isCompleted) ready.completeError(e);
     } finally {
       _ended = true;
       _progress.add(null);
       _http.close();
+    }
+  }
+
+  // Windows'da serve() .part'ni o'qiyotgan bo'lsa rename rad etiladi — biroz kutib qayta urinamiz
+  Future<void> _finish() async {
+    for (var i = 0;; i++) {
+      try {
+        await part.rename(done.path);
+        return;
+      } on FileSystemException {
+        if (i >= 20) rethrow;
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
     }
   }
 

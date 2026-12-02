@@ -1,0 +1,78 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
+
+/// Ko'rish tarixidagi yozuv: qaysi animening qaysi qismi qayerda to'xtagani.
+class WatchEntry {
+  final Anime anime;
+  final int dataId, qism, posMs, ts;
+  WatchEntry(this.anime, this.dataId, this.qism, this.posMs, this.ts);
+
+  Map<String, dynamic> toJson() => {'anime': anime.raw, 'dataId': dataId, 'qism': qism, 'posMs': posMs, 'ts': ts};
+  static WatchEntry fromJson(Map<String, dynamic> j) =>
+      WatchEntry(Anime.fromJson(j['anime']), j['dataId'], j['qism'], j['posMs'], j['ts']);
+}
+
+/// Lokal saqlash: sevimlilar, ko'rish tarixi, AI device_id.
+class Store {
+  static SharedPreferences? _p;
+  static Future<SharedPreferences> get _prefs async => _p ??= await SharedPreferences.getInstance();
+
+  // ── Sevimlilar ──
+  static Future<List<Anime>> favorites() async {
+    final raw = (await _prefs).getString('favorites');
+    if (raw == null) return [];
+    return [for (final a in jsonDecode(raw) as List) Anime.fromJson(a)];
+  }
+
+  static Future<bool> isFavorite(int id) async => (await favorites()).any((a) => a.id == id);
+
+  /// Holatni almashtiradi va yangi holatni qaytaradi.
+  static Future<bool> toggleFavorite(Anime anime) async {
+    final list = await favorites();
+    final had = list.any((a) => a.id == anime.id);
+    if (had) {
+      list.removeWhere((a) => a.id == anime.id);
+    } else {
+      list.insert(0, anime);
+    }
+    await (await _prefs).setString('favorites', jsonEncode([for (final a in list) a.raw]));
+    return !had;
+  }
+
+  // ── Ko'rish tarixi ──
+  static Future<List<WatchEntry>> history() async {
+    final raw = (await _prefs).getString('history');
+    if (raw == null) return [];
+    final list = [for (final e in jsonDecode(raw) as List) WatchEntry.fromJson(e)];
+    return list..sort((a, b) => b.ts.compareTo(a.ts));
+  }
+
+  static Future<WatchEntry?> lastFor(int animeId) async {
+    for (final e in await history()) {
+      if (e.anime.id == animeId) return e;
+    }
+    return null;
+  }
+
+  static Future<void> saveProgress(Anime anime, int dataId, int qism, int posMs) async {
+    final list = (await history())..removeWhere((e) => e.anime.id == anime.id);
+    list.insert(0, WatchEntry(anime, dataId, qism, posMs, DateTime.now().millisecondsSinceEpoch));
+    await (await _prefs).setString('history', jsonEncode([for (final e in list.take(50)) e.toJson()]));
+  }
+
+  // ── AI uchun qurilma ID ──
+  static Future<String> deviceId() async {
+    final p = await _prefs;
+    var id = p.getString('device_id');
+    if (id == null) {
+      final r = Random.secure();
+      id = 'app-${List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+      await p.setString('device_id', id);
+    }
+    return id;
+  }
+}

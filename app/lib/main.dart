@@ -6,15 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'ad_banner.dart';
-import 'api.dart';
-import 'screens/anime_page.dart';
-import 'screens/settings.dart';
-
-const bg = Color(0xFF0D0B15);
-const card = Color(0xFF1B172A);
-const accent = Color(0xFFFF6B4A);
-const violet = Color(0xFF8B7BFF);
-const muted = Color(0x9EBDB5DA);
+import 'screens/ai_chat.dart';
+import 'screens/catalog.dart';
+import 'screens/edits.dart';
+import 'screens/home.dart';
+import 'screens/more.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,227 +37,62 @@ class AnimeApp extends StatelessWidget {
   const AnimeApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AnimeBot',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: bg,
-        colorScheme: const ColorScheme.dark(primary: accent, secondary: violet, surface: card),
-        appBarTheme: const AppBarTheme(backgroundColor: bg, elevation: 0),
-      ),
-      home: const HomeScreen(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'AnimeUZ',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const RootShell(),
+      );
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+/// Pastki menyu: har tab o'z holatini saqlaydi (IndexedStack).
+class RootShell extends StatefulWidget {
+  const RootShell({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<RootShell> createState() => _RootShellState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  late Future<List<Anime>> _future = Api.animes();
-  String _query = '';
-
-  void _search(String q) => setState(() {
-        _query = q.trim();
-        _future = Api.animes(q: _query);
-      });
+class _RootShellState extends State<RootShell> {
+  int _tab = 0;
+  final _catalog = GlobalKey<CatalogScreenState>();
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomeScreen(onSeeAll: (f) {
+        setState(() => _tab = 1);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _catalog.currentState?.setFilter(f));
+      }),
+      CatalogScreen(key: _catalog),
+      const EditsScreen(),
+      const AiChatScreen(),
+      const MoreScreen(),
+    ];
     return Scaffold(
-      bottomNavigationBar: const AdBanner(),
-      body: SafeArea(
-        child: FutureBuilder<List<Anime>>(
-          future: _future,
-          builder: (context, snap) {
-            if (snap.hasError) {
-              return _Message('Yuklab bo\'lmadi', onRetry: () => _search(_query));
-            }
-            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-            final all = snap.data!;
-            return RefreshIndicator(
-              onRefresh: () async => _search(_query),
-              child: CustomScrollView(slivers: [
-                SliverToBoxAdapter(child: _TopBar(onSearch: _search)),
-                if (_query.isEmpty && all.isNotEmpty) SliverToBoxAdapter(child: _Hero(all.first)),
-                if (_query.isEmpty) ...[
-                  _row('Ommabop', ([...all]..sort((a, b) => b.qidiruv.compareTo(a.qidiruv))).take(15).toList()),
-                  _row('Ongoing', all.where((a) => a.aniType.toLowerCase() == 'ongoing').take(15).toList()),
-                ],
-                SliverToBoxAdapter(child: _Title(_query.isEmpty ? 'Barcha animelar' : 'Natijalar')),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 160, childAspectRatio: .58, crossAxisSpacing: 12, mainAxisSpacing: 14),
-                    itemCount: all.length,
-                    itemBuilder: (_, i) => PosterCard(all[i]),
-                  ),
-                ),
-              ]),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _row(String title, List<Anime> items) => SliverToBoxAdapter(
-        child: items.isEmpty
-            ? const SizedBox.shrink()
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _Title(title),
-                SizedBox(
-                  height: 230,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) => SizedBox(width: 130, child: PosterCard(items[i])),
-                  ),
-                ),
-              ]),
-      );
-}
-
-class _TopBar extends StatelessWidget {
-  final ValueChanged<String> onSearch;
-  const _TopBar({required this.onSearch});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-      child: Row(children: [
-        Expanded(
-          child: TextField(
-            onSubmitted: onSearch,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Anime qidirish',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: card,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-            ),
+      body: IndexedStack(index: _tab, children: [
+        for (var i = 0; i < pages.length; i++)
+          AnimatedOpacity(
+            opacity: i == _tab ? 1 : 0,
+            duration: const Duration(milliseconds: 250),
+            child: pages[i],
           ),
-        ),
-        IconButton(
-          tooltip: 'Sozlamalar',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+      ]),
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        const AdBanner(),
+        NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Bosh sahifa'),
+            NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'Katalog'),
+            NavigationDestination(
+                icon: Icon(Icons.movie_creation_outlined), selectedIcon: Icon(Icons.movie_creation_rounded), label: 'Edits'),
+            NavigationDestination(
+                icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome_rounded), label: 'AI'),
+            NavigationDestination(icon: Icon(Icons.menu_rounded), selectedIcon: Icon(Icons.menu_open_rounded), label: "Ko'proq"),
+          ],
         ),
       ]),
     );
   }
 }
-
-class _Hero extends StatelessWidget {
-  final Anime anime;
-  const _Hero(this.anime);
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => openAnime(context, anime),
-      child: Container(
-        height: 220,
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(22)),
-        child: Stack(fit: StackFit.expand, children: [
-          Image.network(anime.poster, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: card)),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xE60D0B15)]),
-            ),
-          ),
-          Positioned(
-            left: 16, right: 16, bottom: 16,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(anime.nom, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(anime.janri, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted)),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: () => openAnime(context, anime),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Ko\'rish'),
-              ),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-class PosterCard extends StatelessWidget {
-  final Anime anime;
-  const PosterCard(this.anime, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => openAnime(context, anime),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(fit: StackFit.expand, children: [
-              Image.network(anime.poster, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: card)),
-              if (anime.epCount > 0)
-                Positioned(
-                  top: 6, left: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(8)),
-                    child: Text('${anime.epCount} qism', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(anime.nom, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-      ]),
-    );
-  }
-}
-
-class _Title extends StatelessWidget {
-  final String text;
-  const _Title(this.text);
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-        child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      );
-}
-
-class _Message extends StatelessWidget {
-  final String text;
-  final VoidCallback onRetry;
-  const _Message(this.text, {required this.onRetry});
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(text),
-          const SizedBox(height: 12),
-          OutlinedButton(onPressed: onRetry, child: const Text('Qayta urinish')),
-        ]),
-      );
-}
-
-void openAnime(BuildContext context, Anime anime) =>
-    Navigator.push(context, MaterialPageRoute(builder: (_) => AnimePage(anime)));
