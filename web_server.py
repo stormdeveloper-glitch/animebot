@@ -1117,10 +1117,14 @@ async def _mtproto_response(request, file_id: str):
     from utils import tg_stream
     if not tg_stream.enabled():
         return web.json_response({"ok": False, "error": "stream_disabled"}, status=503)
+    cached = tg_stream.cached_path(file_id)
+    if cached:
+        return web.FileResponse(cached, headers={"Cache-Control": "no-store"})  # Range'ni o'zi qo'llaydi
     try:
         size = await tg_stream.file_size(file_id)
     except Exception:
         return web.json_response({"ok": False, "error": "telegram_error"}, status=502)
+    tg_stream.start_fill(file_id, size)  # keyingi tomoshabinlar diskdan oladi
 
     rng = request.headers.get("Range")
     if rng:

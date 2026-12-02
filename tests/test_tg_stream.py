@@ -85,6 +85,37 @@ async def main():
     calls["fail_next"] = True
     got = b"".join([p async for p in tg_stream.iter_range("f", 0, 99)])
     assert got == DATA[:100] and calls["sessions"] == 2, calls
+
+    # server kesh: to'ldiriladi, keyin diskdan beriladi
+    tg_stream.CACHE_DIR = tempfile.mkdtemp()
+    assert tg_stream.cached_path("f") is None
+    tg_stream.start_fill("f", size)
+    tg_stream.start_fill("f", size)  # ikkinchi chaqiruv yangi vazifa ochmaydi
+    assert len(tg_stream._fills) == 1
+    await asyncio.gather(*tg_stream._fills.values())
+    path = tg_stream.cached_path("f")
+    assert path and open(path, "rb").read() == DATA
+    assert not [n for n in os.listdir(tg_stream.CACHE_DIR) if n.endswith(".part")]
+    tg_stream._cleaner.cancel()
+
+    # muddati o'tgani o'chadi
+    os.utime(path, (0, 0))
+    tg_stream.cleanup()
+    assert tg_stream.cached_path("f") is None
+
+    # chegaradan oshsa eng eski ochilgani o'chadi
+    def put(name, nbytes, mtime):
+        p = os.path.join(tg_stream.CACHE_DIR, name)
+        with open(p, "wb") as fh:
+            fh.write(b"x" * nbytes)
+        os.utime(p, (mtime, mtime))
+        return p
+    now = 10_000_000_000
+    tg_stream.CACHE_TTL, tg_stream.CACHE_MAX_BYTES = 10 ** 9, 250
+    old, new = put("old.mp4", 100, now - 20), put("new.mp4", 100, now - 10)
+    stale = put("dead.mp4.part", 10, now)
+    tg_stream.cleanup(need=100, now=now)
+    assert not os.path.exists(old) and os.path.exists(new) and not os.path.exists(stale)
     print("ok")
 
 

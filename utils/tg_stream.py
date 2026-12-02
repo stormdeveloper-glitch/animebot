@@ -5,6 +5,9 @@ Har DC uchun bitta media sessiya ochiq turadi va hamma so'rovlar uni qayta ishla
 (Pyrofork'ning get_file'i har chaqiruvda yangi sessiya ochib, FLOOD_WAIT xavfini oshiradi).
 """
 import asyncio
+import hashlib
+import os
+import time
 
 import aiosqlite
 from pyrogram import Client, raw
@@ -22,6 +25,15 @@ _lock = asyncio.Lock()
 _sessions: dict[int, Session] = {}
 _sessions_lock = asyncio.Lock()
 _sizes: dict[str, int] = {}
+
+# Server diskidagi vaqtinchalik kesh: ommabop qism Telegram'dan bir marta olinadi, keyin diskdan beriladi.
+# Uzoq saqlanmaydi — doimiy nusxa foydalanuvchi telefonida (ilova keshi).
+CACHE_DIR = os.path.join(DATA_DIR, "stream_cache")
+CACHE_MAX_BYTES = int(float(os.getenv("STREAM_CACHE_GB", "3")) * 1024 ** 3)
+CACHE_TTL = int(float(os.getenv("STREAM_CACHE_HOURS", "6")) * 3600)
+_fills: dict[str, asyncio.Task] = {}
+_fill_sem = asyncio.Semaphore(2)  # bir vaqtda ko'pi bilan 2 ta fayl Telegram'dan keshga yuklanadi
+_cleaner: asyncio.Task | None = None
 
 
 def enabled() -> bool:
@@ -154,6 +166,81 @@ def parse_range(header: str, size: int) -> tuple[int, int] | None:
     except ValueError:
         return None
     return (start, end) if 0 <= start <= end < size else None
+
+
+def _cache_file(file_id: str) -> str:
+    return os.path.join(CACHE_DIR, hashlib.sha1(file_id.encode()).hexdigest() + ".mp4")
+
+
+def cached_path(file_id: str) -> str | None:
+    """Diskda tayyor nusxa bo'lsa yo'li (oxirgi foydalanish vaqti yangilanadi)."""
+    path = _cache_file(file_id)
+    try:
+        os.utime(path)
+        return path
+    except FileNotFoundError:
+        return None
+
+
+def cleanup(need: int = 0, now: float | None = None) -> None:
+    """Muddati o'tganlarni va chegaradan oshganini (eng eski ochilganidan boshlab) o'chiradi."""
+    if not os.path.isdir(CACHE_DIR):
+        return
+    now = now or time.time()
+    active = {_cache_file(f) + ".part" for f in _fills}
+    keep, total = [], 0
+    for e in os.scandir(CACHE_DIR):
+        st = e.stat()
+        if e.path in active:
+            total += st.st_size
+        elif e.name.endswith(".part") or now - st.st_mtime > CACHE_TTL:
+            os.remove(e.path)  # to'xtab qolgan yuklash yoki muddati o'tgan
+        else:
+            keep.append((st.st_mtime, st.st_size, e.path))
+            total += st.st_size
+    for _, size, path in sorted(keep):
+        if total + need <= CACHE_MAX_BYTES:
+            break
+        os.remove(path)
+        total -= size
+
+
+async def _cleaner_loop() -> None:
+    while True:
+        await asyncio.sleep(600)
+        try:
+            cleanup()
+        except Exception as e:
+            print(f"[stream_cache] tozalash xatosi: {e}")
+
+
+async def _fill(file_id: str, size: int) -> None:
+    path = _cache_file(file_id)
+    part = path + ".part"
+    try:
+        async with _fill_sem:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            cleanup(need=size)
+            with open(part, "wb") as f:
+                async for chunk in iter_range(file_id, 0, size - 1):
+                    f.write(chunk)
+            if os.path.getsize(part) == size:
+                os.replace(part, path)
+    except Exception as e:
+        print(f"[stream_cache] keshga yozilmadi: {e}")
+    finally:
+        _fills.pop(file_id, None)
+        if os.path.exists(part):
+            os.remove(part)
+
+
+def start_fill(file_id: str, size: int) -> None:
+    """Fon vazifasi: faylni to'liq keshga yuklaydi (har fayl uchun bitta)."""
+    global _cleaner
+    if _cleaner is None:
+        _cleaner = asyncio.create_task(_cleaner_loop())
+    if file_id not in _fills and size <= CACHE_MAX_BYTES:
+        _fills[file_id] = asyncio.create_task(_fill(file_id, size))
 
 
 async def iter_range(file_id: str, start: int, end: int):
