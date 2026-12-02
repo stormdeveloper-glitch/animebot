@@ -13,6 +13,8 @@ import 'screens/home.dart';
 import 'screens/more.dart';
 import 'theme.dart';
 
+const _debugToken = String.fromEnvironment('APPCHECK_DEBUG_TOKEN');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
@@ -27,7 +29,10 @@ Future<void> main() async {
   );
   // Litsenziya: release'da Play Integrity, debug'da konsolga yoziladigan debug token
   await FirebaseAppCheck.instance.activate(
-    providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
+    // debug token: --dart-define=APPCHECK_DEBUG_TOKEN=... (Firebase Console > App Check'da ro'yxatdan o'tkaziladi)
+    providerAndroid: kDebugMode
+        ? AndroidDebugProvider(debugToken: _debugToken.isEmpty ? null : _debugToken)
+        : const AndroidPlayIntegrityProvider(),
   );
   MobileAds.instance.initialize(); // kutmaymiz: ilova ochilishini sekinlashtirmasin
   runApp(const AnimeApp());

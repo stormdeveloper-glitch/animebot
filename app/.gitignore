@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# App Check debug token (Firebase Console'da ro'yxatdan o'tkaziladi)
+appcheck_debug_token.txt
