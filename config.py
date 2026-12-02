@@ -74,6 +74,13 @@ FIREBASE_WEB_CONFIG = {
     "appId": os.getenv("FIREBASE_WEB_APP_ID", "1:821095843200:web:b7f8d86827d317c2612d65"),
 }
 
+# Flutter ilova tekshiruvi (/api/app/* so'rovlari uchun)
+APP_PACKAGE_NAME   = os.getenv("APP_PACKAGE_NAME", "uz.animebot.app")
+APP_MIN_VERSION    = os.getenv("APP_MIN_VERSION", "1.0.0")
+APP_FIREBASE_IDS   = [x.strip() for x in os.getenv(
+    "APP_FIREBASE_IDS", "1:821095843200:android:2acd62b54a10e4f1612d65").split(",") if x.strip()]
+APP_CHECK_REQUIRED = os.getenv("APP_CHECK_REQUIRED", "1") != "0"  # litsenziya: Firebase App Check (Play Integrity)
+
 # Spotify OAuth
 SPOTIFY_CLIENT_ID     = os.getenv("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET", "")

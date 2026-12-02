@@ -548,6 +548,17 @@ async def traffic_guard_middleware(request: web.Request, handler):
 
 
 @web.middleware
+async def app_guard_middleware(request: web.Request, handler):
+    # Flutter ilova so'rovlari: paket nomi, versiya va litsenziya (App Check) tekshiruvi
+    if request.path.startswith("/api/app/"):
+        from utils.firebase import check_app_request
+        err = await check_app_request(request)
+        if err:
+            return web.json_response({"ok": False, "error": err[1]}, status=err[0])
+    return await handler(request)
+
+
+@web.middleware
 async def security_headers_middleware(request: web.Request, handler):
     try:
         response = await handler(request)
@@ -3936,7 +3947,7 @@ async def clone_webhook(request: web.Request):
 def create_app():
     app = web.Application(
         client_max_size=2 * 1024 * 1024,
-        middlewares=[security_headers_middleware, traffic_guard_middleware],
+        middlewares=[security_headers_middleware, traffic_guard_middleware, app_guard_middleware],
     )
     app.router.add_get("/", index)
     app.router.add_get("/ai", ai)

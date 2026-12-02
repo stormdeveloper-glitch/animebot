@@ -8,9 +8,12 @@ import json
 import os
 
 import firebase_admin
-from firebase_admin import auth, credentials, firestore as _fs, messaging
+from firebase_admin import app_check, auth, credentials, firestore as _fs, messaging
 
-from config import FIREBASE_CREDENTIALS, FIREBASE_PROJECT_ID
+from config import (
+    FIREBASE_CREDENTIALS, FIREBASE_PROJECT_ID,
+    APP_PACKAGE_NAME, APP_MIN_VERSION, APP_FIREBASE_IDS, APP_CHECK_REQUIRED,
+)
 
 _app = None
 
@@ -42,6 +45,37 @@ async def verify_id_token(token: str) -> dict | None:
 async def user_from_request(request) -> dict | None:
     header = request.headers.get("Authorization", "")
     return await verify_id_token(header[7:].strip() if header.startswith("Bearer ") else "")
+
+
+def _ver(v: str) -> tuple:
+    try:
+        return tuple(int(p) for p in v.split("+")[0].split("."))
+    except ValueError:
+        return ()
+
+
+async def check_app_request(request) -> tuple[int, str] | None:
+    """Ilova so'rovini tekshiradi. Xato bo'lsa (status, sabab), to'g'ri bo'lsa None.
+
+    Ilova yuboradigan headerlar: X-App-Package, X-App-Version, X-Firebase-AppCheck.
+    """
+    h = request.headers
+    if h.get("X-App-Package", "") != APP_PACKAGE_NAME:
+        return 403, "invalid_package"
+    version = _ver(h.get("X-App-Version", ""))
+    if not version:
+        return 400, "invalid_version"
+    if version < _ver(APP_MIN_VERSION):
+        return 426, "update_required"
+    if APP_CHECK_REQUIRED:
+        token = h.get("X-Firebase-AppCheck", "")
+        try:
+            claims = await asyncio.to_thread(app_check.verify_token, token, get_app()) if token else None
+        except Exception:
+            claims = None
+        if not claims or claims.get("sub") not in APP_FIREBASE_IDS:
+            return 401, "invalid_license"
+    return None
 
 
 async def send_push(title: str, body: str, *, token: str = "", topic: str = "", data: dict | None = None) -> str:
