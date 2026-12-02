@@ -1141,7 +1141,7 @@ async def _mtproto_response(request, file_id: str):
     try:
         async for part in tg_stream.iter_range(file_id, start, end):
             await resp.write(part)
-    except ConnectionResetError:
+    except ConnectionError:
         pass  # player seek qilganda ulanishni uzadi — normal holat
     return resp
 
