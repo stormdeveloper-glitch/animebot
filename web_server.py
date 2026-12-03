@@ -763,12 +763,26 @@ def _is_video(data: bytes) -> bool:
     return data[4:8] == b"ftyp" and data[8:12] not in (b"avif", b"avis", b"heic", b"heix", b"mif1")
 
 
+def _poster_broken(path: str) -> bool:
+    """MP4 yoki chala yuklangan (oxiri yo'q) JPEG/PNG kesh fayli."""
+    with open(path, "rb") as f:
+        head = f.read(12)
+        f.seek(max(os.path.getsize(path) - 12, 0))
+        tail = f.read()
+    if _is_video(head):
+        return True
+    if head[:3] == b"\xff\xd8\xff":
+        return b"\xff\xd9" not in tail
+    if head[:8] == b"\x89PNG\r\n\x1a\n":
+        return b"IEND" not in tail
+    return False
+
+
 def _drop_if_video(path: str) -> str | None:
-    """Keshdagi eski MP4 posterni o'chiradi (keyingi so'rovda kadrga aylantirib qayta yuklanadi)."""
+    """Buzuq kesh posterini o'chiradi (keyingi so'rovda to'liq qayta yuklanadi)."""
     try:
-        with open(path, "rb") as f:
-            if not _is_video(f.read(12)):
-                return path
+        if not _poster_broken(path):
+            return path
         os.remove(path)
     except OSError:
         pass
@@ -851,7 +865,12 @@ async def _download_poster(anime_id, rams: str) -> str | None:
                     if resp.status != 200:
                         raise RuntimeError(f"HTTP {resp.status}")
                     ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-                    body = await resp.content.read(POSTER_MAX_BYTES + 1)
+                    # read(n) faqat bitta bo'lakni (~16 KB) qaytaradi: oxirigacha o'qiymiz
+                    body = b""
+                    async for chunk in resp.content.iter_chunked(65536):
+                        body += chunk
+                        if len(body) > POSTER_MAX_BYTES:
+                            break
             if len(body) > POSTER_MAX_BYTES:
                 raise _PosterPermanentError("fayl juda katta")
             if not body:
