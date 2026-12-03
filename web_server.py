@@ -758,12 +758,49 @@ def _poster_key(rams: str) -> str:
     return hashlib.sha1((rams or "").encode("utf-8", "ignore")).hexdigest()[:10]
 
 
+def _is_video(data: bytes) -> bool:
+    """Telegram animatsiya (GIF) posterlari aslida MP4: ilova/brauzer uni rasm sifatida chizolmaydi."""
+    return data[4:8] == b"ftyp" and data[8:12] not in (b"avif", b"avis", b"heic", b"heix", b"mif1")
+
+
+def _drop_if_video(path: str) -> str | None:
+    """Keshdagi eski MP4 posterni o'chiradi (keyingi so'rovda kadrga aylantirib qayta yuklanadi)."""
+    try:
+        with open(path, "rb") as f:
+            if not _is_video(f.read(12)):
+                return path
+        os.remove(path)
+    except OSError:
+        pass
+    return None
+
+
+async def _video_first_frame(body: bytes) -> bytes | None:
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = os.path.join(d, "in.mp4"), os.path.join(d, "out.jpg")
+        with open(src, "wb") as f:
+            f.write(body)
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-frames:v", "1", "-q:v", "2", dst,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+            _, err = await asyncio.wait_for(proc.communicate(), timeout=30)
+        except (OSError, asyncio.TimeoutError) as e:
+            print(f"[poster] ffmpeg ishlamadi: {e}")
+            return None
+        if proc.returncode != 0 or not os.path.exists(dst):
+            print(f"[poster] ffmpeg xato: {err.decode(errors='ignore')[:200]}")
+            return None
+        with open(dst, "rb") as f:
+            return f.read()
+
+
 def _cached_poster_path(anime_id, rams: str) -> str | None:
     prefix = f"{int(anime_id)}_{_poster_key(rams)}."
     try:
         for name in os.listdir(POSTER_CACHE_DIR):
             if name.startswith(prefix) and not name.endswith(".tmp"):
-                return os.path.join(POSTER_CACHE_DIR, name)
+                return _drop_if_video(os.path.join(POSTER_CACHE_DIR, name))
     except FileNotFoundError:
         pass
     return None
@@ -775,7 +812,7 @@ def _any_cached_poster(anime_id) -> str | None:
         prefix = f"{int(anime_id)}_"
         for name in os.listdir(POSTER_CACHE_DIR):
             if name.startswith(prefix) and not name.endswith(".tmp"):
-                return os.path.join(POSTER_CACHE_DIR, name)
+                return _drop_if_video(os.path.join(POSTER_CACHE_DIR, name))
     except (FileNotFoundError, ValueError):
         pass
     return None
@@ -820,6 +857,11 @@ async def _download_poster(anime_id, rams: str) -> str | None:
             if not body:
                 raise RuntimeError("bo'sh javob")
             ext = _POSTER_EXTS.get(ctype)
+            if _is_video(body):
+                body = await _video_first_frame(body)
+                if not body:
+                    raise _PosterPermanentError("animatsiyadan kadr olinmadi")
+                ext = "jpg"
             if not ext:
                 low = url.lower().split("?")[0]
                 ext = next((e for e in ("png", "webp", "gif") if low.endswith("." + e)), "jpg")
