@@ -5,10 +5,13 @@
 """
 import asyncio
 import json
+import logging
 import os
 
 import firebase_admin
 from firebase_admin import app_check, auth, credentials, firestore as _fs, messaging
+
+_log = logging.getLogger(__name__)
 
 from config import (
     FIREBASE_CREDENTIALS, FIREBASE_PROJECT_ID,
@@ -90,9 +93,11 @@ async def check_app_request(request) -> tuple[int, str] | None:
         token = h.get("X-Firebase-AppCheck", "")
         try:
             claims = await asyncio.to_thread(app_check.verify_token, token, app_check_app()) if token else None
-        except Exception:
+        except Exception as e:
+            _log.warning("App Check rad: token_len=%d %s: %s", len(token), type(e).__name__, e)
             claims = None
         if not claims or claims.get("sub") not in APP_FIREBASE_IDS:
+            _log.warning("App Check rad: token_len=%d sub=%s", len(token), (claims or {}).get("sub"))
             return 401, "invalid_license"
     return None
 
