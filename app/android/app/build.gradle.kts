@@ -6,6 +6,13 @@ val keyProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Ruxsat etilgan imzolar (SHA-256, ochiq ma'lumot). 6B74..: Play'dan o'rnatilgan APK'dan olingan haqiqiy Play kaliti;
+// 885B..: upload kaliti (lokal sinov); 2EEF../AB92..: Console'dagi klassik/postkvant yozuvlar.
+val RELEASE_CERTS = "6B74DD442050CF691DB59E5FC1569C3491D83F2CE327C0FA1014E69E76CD6D2B;" +
+    "885B2D990454F91C5BACF5B7A6BD08821B70C1661C3BF52945E0CD2A470DEBEB;" +
+    "2EEF6A63B0F7072C1CEA48DE5136E413C737EE78C60B3BD2933BFEB1C57529B3;" +
+    "AB923DA4A0A9E02C6CD7F90B1EB64CC8239ADB77BDB81D6B8AEC9E1CF96612D8"
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -42,7 +49,7 @@ android {
         // Play Console > App signing'dagi "App signing key" SHA-256 ham qo'shilishi SHART, aks holda ilova yopiladi.
         // Ajratuvchi ";" (flutter -P vergul bilan bo'lib yuboradi).
         buildConfigField("String", "GUARD_CERT_SHA256",
-            "\"${(project.findProperty("GUARD_CERT_SHA256") as String?) ?: ""}\"")
+            "\"${(project.findProperty("GUARD_CERT_SHA256") as String?) ?: RELEASE_CERTS}\"")
         // true: faqat Play Market'dan o'rnatilgan nusxa ishlaydi
         buildConfigField("boolean", "GUARD_REQUIRE_PLAY",
             ((project.findProperty("GUARD_REQUIRE_PLAY") as String?) ?: "false"))
