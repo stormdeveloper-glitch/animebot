@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,6 +16,30 @@ class GlobalSearchScreen extends StatefulWidget {
 
 class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Future<List<GlobalAnime>>? _future;
+  String _q = '';
+  Timer? _debounce;
+
+  // Yozish to'xtagach avtomatik qidiradi: klaviaturaning "qidirish" tugmasiga bog'liq emas
+  void _search(String q, {bool now = false}) {
+    _debounce?.cancel();
+    q = q.trim();
+    if (q.length < 2 || q == _q) return;
+    void run() {
+      if (!mounted) return;
+      setState(() {
+        _q = q;
+        _future = Api.anilistSearch(q);
+      });
+    }
+
+    now ? run() : _debounce = Timer(const Duration(milliseconds: 600), run);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +51,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           child: TextField(
             autofocus: true,
             textInputAction: TextInputAction.search,
-            onSubmitted: (q) {
-              if (q.trim().isNotEmpty) setState(() => _future = Api.anilistSearch(q.trim()));
-            },
+            onChanged: _search,
+            onSubmitted: (q) => _search(q, now: true),
             decoration: const InputDecoration(hintText: 'Masalan: Naruto, Jujutsu...', prefixIcon: Icon(Icons.public_rounded)),
           ),
         ),
@@ -37,7 +62,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               : FutureBuilder<List<GlobalAnime>>(
                   future: _future,
                   builder: (context, snap) {
-                    if (snap.hasError) return ErrorRetry('${snap.error}', onRetry: () => setState(() {}));
+                    if (snap.hasError) return ErrorRetry('${snap.error}', onRetry: () => setState(() => _future = Api.anilistSearch(_q)));
                     final list = snap.data;
                     if (list != null && list.isEmpty) return const EmptyState(Icons.search_off_rounded, 'Topilmadi');
                     return GridView.builder(

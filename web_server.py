@@ -769,6 +769,18 @@ def _cached_poster_path(anime_id, rams: str) -> str | None:
     return None
 
 
+def _any_cached_poster(anime_id) -> str | None:
+    """Animening keshdagi istalgan posteri (masalan, AniList zaxirasi)."""
+    try:
+        prefix = f"{int(anime_id)}_"
+        for name in os.listdir(POSTER_CACHE_DIR):
+            if name.startswith(prefix) and not name.endswith(".tmp"):
+                return os.path.join(POSTER_CACHE_DIR, name)
+    except (FileNotFoundError, ValueError):
+        pass
+    return None
+
+
 async def _poster_source_url(session: aiohttp.ClientSession, rams: str) -> str:
     if rams.startswith("http"):
         return rams
@@ -1212,8 +1224,15 @@ async def anime_poster(request):
         info = await resolve_file_id(rams)
         if info["url"] or info.get("mtproto"):
             raise web.HTTPFound(f"/media/{rams}")
+    # Avval saqlangan AniList posteri bo'lsa AniList'ga qayta so'rov yubormaymiz
+    saved = _any_cached_poster(anime_id)
+    if saved:
+        return web.FileResponse(saved, headers={"Cache-Control": "public, max-age=604800"})
     fallback_url = await _fallback_poster_for_anime(anime_id)
     if fallback_url:
+        cached = await get_cached_poster(anime_id, fallback_url)  # tiniq (extraLarge) nusxa serverda qoladi
+        if cached:
+            return web.FileResponse(cached, headers={"Cache-Control": "public, max-age=604800"})
         raise web.HTTPFound(fallback_url)
     raise web.HTTPNotFound()
 
@@ -2988,7 +3007,7 @@ query ($search: String, $page: Int, $perPage: Int) {
     media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
       id
       title { romaji english native }
-      coverImage { large medium }
+      coverImage { extraLarge large medium }
       bannerImage
       description
       status
@@ -3042,6 +3061,7 @@ async def api_anilist_search(request: web.Request) -> web.Response:
         media_list = data.get("data", {}).get("Page", {}).get("media", [])
 
         results = []
+        cache_version = _ai_cache_info()["version"]
         for m in media_list:
             title = (
                 m["title"].get("english")
@@ -3050,12 +3070,15 @@ async def api_anilist_search(request: web.Request) -> web.Response:
                 or "Nomsiz"
             )
             raw_desc = m.get("description") or ""
+            # Tiniq muqova URL'ini eslab qolamiz: /api/ai/poster/{id} uni serverga bir marta yuklab, keshdan beradi
+            _ai_store_cover(m["id"], m["coverImage"].get("extraLarge") or m["coverImage"].get("large") or "")
             results.append({
                 "id":           m["id"],
                 "title":        title,
                 "title_romaji": m["title"].get("romaji") or "",
                 "title_native": m["title"].get("native") or "",
                 "cover":        m["coverImage"].get("large") or m["coverImage"].get("medium") or "",
+                "poster_url":   f"/api/ai/poster/{m['id']}?v={cache_version}",
                 "banner":       m.get("bannerImage") or "",
                 "description":  _clean_description(raw_desc),
                 "status":       m.get("status") or "UNKNOWN",

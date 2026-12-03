@@ -5,6 +5,7 @@ import '../api.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'admin.dart';
 import 'global_search.dart';
 import 'home.dart' show fmtMs;
 import 'player.dart';
@@ -26,6 +27,7 @@ class MoreScreen extends StatelessWidget {
       (Icons.shield_rounded, 'Adminlar', 'Jamoa', violet, () => _push(context, const AdminsScreen())),
       (Icons.feedback_rounded, 'Shikoyat / Taklif', 'Adminga yozish', accent2, () => _push(context, const ReportScreen())),
       (Icons.settings_rounded, 'Sozlamalar', 'Kesh, versiya', muted, () => _push(context, const SettingsScreen())),
+      (Icons.admin_panel_settings_rounded, 'Admin panel', 'Faqat adminlar uchun', gold, () => _push(context, adminEntry())),
     ];
     return Scaffold(
       body: SafeArea(

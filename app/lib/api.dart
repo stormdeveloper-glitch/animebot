@@ -82,7 +82,8 @@ class GlobalAnime {
       : id = j['id'],
         title = j['title'] ?? '',
         native = j['title_native'] ?? '',
-        cover = j['cover'] ?? '',
+        // server keshidagi tiniq nusxa, bo'lmasa AniList URL
+        cover = absUrl(j['poster_url'] ?? j['cover'] ?? ''),
         banner = j['banner'] ?? '',
         description = j['description'] ?? '',
         status = j['status'] ?? '',
@@ -99,7 +100,12 @@ class ApiError implements Exception {
   final String code;
   ApiError(this.status, this.code);
   @override
-  String toString() => code == 'update_required' ? 'Ilovani yangilang' : code;
+  String toString() => switch (code) {
+        'update_required' => 'Ilovani yangilang',
+        'invalid_license' => "Ilova litsenziya tekshiruvidan o'tmadi (App Check)",
+        'invalid_package' || 'invalid_version' => "Ilova tekshiruvdan o'tmadi",
+        _ => code,
+      };
 }
 
 class Api {
