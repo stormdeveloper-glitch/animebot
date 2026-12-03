@@ -62,7 +62,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
           gradient: LinearGradient(
             begin: Alignment(-1.5 + _c.value * 3, 0),
             end: Alignment(-0.5 + _c.value * 3, 0),
-            colors: const [card, card2, card],
+            colors: [card, card2, card],
           ),
         ),
       ),
@@ -80,7 +80,7 @@ class PosterImage extends StatelessWidget {
         frameBuilder: (_, child, frame, sync) => sync
             ? child
             : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 350), child: child),
-        errorBuilder: (_, _, _) => Container(color: card, child: const Icon(Icons.movie_outlined, color: muted)),
+        errorBuilder: (_, _, _) => Container(color: card, child: Icon(Icons.movie_outlined, color: muted)),
       );
 }
 
@@ -166,9 +166,9 @@ class ErrorRetry extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.wifi_off_rounded, size: 42, color: muted),
+            Icon(Icons.wifi_off_rounded, size: 42, color: muted),
             const SizedBox(height: 10),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+            Text(text, textAlign: TextAlign.center, style: TextStyle(color: muted)),
             const SizedBox(height: 14),
             FilledButton.tonalIcon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Qayta urinish')),
           ]),
@@ -187,7 +187,7 @@ class EmptyState extends StatelessWidget {
         child: Column(children: [
           Icon(icon, size: 46, color: muted),
           const SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: muted)),
         ]),
       );
 }

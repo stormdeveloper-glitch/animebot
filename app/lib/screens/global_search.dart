@@ -123,7 +123,7 @@ class _DetailState extends State<_Detail> {
               flexibleSpace: FlexibleSpaceBar(
                 background: Stack(fit: StackFit.expand, children: [
                   Hero(tag: 'al-${a.id}', child: PosterImage(a.banner.isNotEmpty ? a.banner : a.cover)),
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                         gradient: LinearGradient(
                             begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, bg])),
@@ -135,7 +135,7 @@ class _DetailState extends State<_Detail> {
               padding: const EdgeInsets.all(16),
               sliver: SliverList.list(children: [
                 Text(a.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                if (a.native.isNotEmpty) Text(a.native, style: const TextStyle(color: muted)),
+                if (a.native.isNotEmpty) Text(a.native, style: TextStyle(color: muted)),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   if (a.score != null) Tag('★ ${a.score}', gradient: gradAccent),
@@ -143,7 +143,7 @@ class _DetailState extends State<_Detail> {
                     if (t.isNotEmpty) Tag(t, color: card2),
                 ]),
                 const SizedBox(height: 10),
-                Text(a.genres.join(' · '), style: const TextStyle(color: muted)),
+                Text(a.genres.join(' · '), style: TextStyle(color: muted)),
                 const SizedBox(height: 14),
                 if (snap.connectionState != ConnectionState.done) const LinearProgressIndicator(),
                 Text(a.description.replaceAll(RegExp(r'<[^>]*>'), ''), style: const TextStyle(height: 1.45)),

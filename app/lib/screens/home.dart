@@ -209,7 +209,7 @@ class _BannerCard extends StatelessWidget {
                 Text(anime.nom, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
-                Text(anime.janri, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted)),
+                Text(anime.janri, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: muted)),
                 const SizedBox(height: 10),
                 Row(children: [
                   Container(
@@ -266,7 +266,7 @@ class _StatsRow extends StatelessWidget {
               curve: Curves.easeOutCubic,
               builder: (_, v, _) => Text('${v.round()}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             ),
-            Text(label, style: const TextStyle(fontSize: 11, color: muted)),
+            Text(label, style: TextStyle(fontSize: 11, color: muted)),
           ]),
         ),
       );
@@ -321,7 +321,7 @@ class _ContinueRow extends StatelessWidget {
                 Text(e.anime.nom, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 const SizedBox(height: 4),
-                Text('${e.qism}-qism · ${fmtMs(e.posMs)}', style: const TextStyle(color: muted, fontSize: 12)),
+                Text('${e.qism}-qism · ${fmtMs(e.posMs)}', style: TextStyle(color: muted, fontSize: 12)),
               ]),
             ),
             const Icon(Icons.play_circle_fill_rounded, color: accent, size: 32),

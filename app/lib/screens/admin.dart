@@ -122,7 +122,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           const Text('Faqat adminlar uchun',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text("Kirish Telegram'dagi tasdiqlash bilan himoyalangan",
+          Text("Kirish Telegram'dagi tasdiqlash bilan himoyalangan",
               textAlign: TextAlign.center, style: TextStyle(color: muted)),
           const SizedBox(height: 22),
           if (_waiting) ...[
@@ -231,7 +231,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         Icon(it.$1, color: it.$4, size: 28),
                         const SizedBox(height: 6),
                         Text('${it.$3 ?? 0}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                        Text(it.$2, style: const TextStyle(color: muted, fontSize: 12)),
+                        Text(it.$2, style: TextStyle(color: muted, fontSize: 12)),
                       ]),
                     ),
                   ),
@@ -280,7 +280,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       ),
                       title: Text('${a['nom']}', maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('ID ${a['id']} · ${a['ep_count']} qism · ${a['aniType'] ?? ''}',
-                          style: const TextStyle(color: muted, fontSize: 12)),
+                          style: TextStyle(color: muted, fontSize: 12)),
                       trailing: addUrl.isEmpty
                           ? null
                           : IconButton(
@@ -316,7 +316,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 child: ListTile(
                   leading: Icon(banned ? Icons.block_rounded : Icons.person_rounded, color: banned ? accent2 : violet),
                   title: Text('${u['user_id']}'),
-                  subtitle: Text('${u['status'] ?? ''}', style: const TextStyle(color: muted)),
+                  subtitle: Text('${u['status'] ?? ''}', style: TextStyle(color: muted)),
                   trailing: banned ? const Tag('Ban', color: Color(0x55E8476B)) : null,
                 ),
               );

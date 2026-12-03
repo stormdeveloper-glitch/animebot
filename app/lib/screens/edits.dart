@@ -87,7 +87,7 @@ class _EditCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(edit.title, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                if (edit.author.isNotEmpty) Text('@${edit.author}', style: const TextStyle(color: muted, fontSize: 11)),
+                if (edit.author.isNotEmpty) Text('@${edit.author}', style: TextStyle(color: muted, fontSize: 11)),
               ]),
             ),
           ]),

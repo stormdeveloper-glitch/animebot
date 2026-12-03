@@ -121,7 +121,7 @@ class CatalogScreenState extends State<CatalogScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                        child: Text('${list.length} ta anime', style: const TextStyle(color: muted)),
+                        child: Text('${list.length} ta anime', style: TextStyle(color: muted)),
                       ),
                     ),
                   if (list != null && list.isEmpty)

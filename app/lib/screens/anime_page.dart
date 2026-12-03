@@ -94,7 +94,7 @@ class _AnimePageState extends State<AnimePage> {
             stretchModes: const [StretchMode.zoomBackground],
             background: Stack(fit: StackFit.expand, children: [
               Hero(tag: posterHero(a, widget.heroTag), child: PosterImage(a.poster)),
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                       begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x330D0B15), Colors.transparent, bg]),
@@ -116,7 +116,7 @@ class _AnimePageState extends State<AnimePage> {
               ]),
             ),
             const SizedBox(height: 10),
-            if (a.janri.isNotEmpty) Text(a.janri, style: const TextStyle(color: muted)),
+            if (a.janri.isNotEmpty) Text(a.janri, style: TextStyle(color: muted)),
             if (a.tavsif.isNotEmpty) ...[
               const SizedBox(height: 12),
               GestureDetector(
@@ -153,7 +153,7 @@ class _AnimePageState extends State<AnimePage> {
                   ]);
                 }
                 final eps = snap.data!;
-                if (eps.isEmpty) return const Text("Hozircha qismlar yo'q", style: TextStyle(color: muted));
+                if (eps.isEmpty) return Text("Hozircha qismlar yo'q", style: TextStyle(color: muted));
                 return Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final (i, e) in eps.indexed)
                     FadeSlideIn(

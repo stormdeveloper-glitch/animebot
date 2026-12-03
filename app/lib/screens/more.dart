@@ -61,8 +61,8 @@ class MoreScreen extends StatelessWidget {
                       child: Icon(items[i].$1, color: items[i].$4),
                     ),
                     title: Text(items[i].$2, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(items[i].$3, style: const TextStyle(color: muted, fontSize: 12)),
-                    trailing: const Icon(Icons.chevron_right_rounded, color: muted),
+                    subtitle: Text(items[i].$3, style: TextStyle(color: muted, fontSize: 12)),
+                    trailing: Icon(Icons.chevron_right_rounded, color: muted),
                     onTap: items[i].$5,
                   ),
                 ),
@@ -183,7 +183,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           borderRadius: BorderRadius.circular(10),
                           child: SizedBox(width: 46, height: 64, child: PosterImage(e.anime.poster))),
                       title: Text(e.anime.nom, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${e.qism}-qism · ${fmtMs(e.posMs)}', style: const TextStyle(color: muted)),
+                      subtitle: Text('${e.qism}-qism · ${fmtMs(e.posMs)}', style: TextStyle(color: muted)),
                       trailing: const Icon(Icons.play_arrow_rounded, color: accent),
                       onTap: () async {
                         await Navigator.push(
@@ -255,11 +255,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                               width: 46,
                               height: 64,
                               child: m == null
-                                  ? const ColoredBox(color: card2, child: Icon(Icons.movie_rounded))
+                                  ? ColoredBox(color: card2, child: Icon(Icons.movie_rounded))
                                   : PosterImage(m.$1.poster))),
                       title: Text(m?.$1.nom ?? 'Video #$dataId', maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('${m == null ? '' : '${m.$2}-qism · '}${VideoCache.formatSize(size)}',
-                          style: const TextStyle(color: muted)),
+                          style: TextStyle(color: muted)),
                       trailing: IconButton(
                         tooltip: "O'chirish",
                         icon: const Icon(Icons.delete_outline_rounded, color: accent2),
@@ -370,7 +370,7 @@ class AdminsScreen extends StatelessWidget {
                         child: Text(a.name.isNotEmpty ? a.name[0] : '?'),
                       ),
                       title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(a.username.isNotEmpty ? '@${a.username}' : '', style: const TextStyle(color: muted)),
+                      subtitle: Text(a.username.isNotEmpty ? '@${a.username}' : '', style: TextStyle(color: muted)),
                       trailing: a.isSuper ? const Tag('Asoschi', gradient: gradAccent) : null,
                       onTap: a.link.isEmpty
                           ? null
@@ -483,7 +483,7 @@ class GamesScreen extends StatelessWidget {
                 ]),
               ),
             ),
-          const Text("O'yinlar Google akkaunt bilan kirish qo'shilgach ochiladi.",
+          Text("O'yinlar Google akkaunt bilan kirish qo'shilgach ochiladi.",
               textAlign: TextAlign.center, style: TextStyle(color: muted)),
         ]),
       );

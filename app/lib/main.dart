@@ -42,20 +42,48 @@ Future<void> main() async {
   } catch (e) {
     initError = '$e';
   }
+  await loadThemeMode().catchError((_) {});
   runApp(AnimeApp(initError: initError));
   unawaited(adsAllowed); // rozilik + MobileAds init; kutmaymiz: ilova ochilishini sekinlashtirmasin
 }
 
-class AnimeApp extends StatelessWidget {
+class AnimeApp extends StatefulWidget {
   final String? initError;
   const AnimeApp({super.key, this.initError});
+  @override
+  State<AnimeApp> createState() => _AnimeAppState();
+}
+
+class _AnimeAppState extends State<AnimeApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'AnimeUZ',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: initError == null ? const RootShell() : _InitError(initError!),
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // "Tizim" tanlanganda telefon mavzusi o'zgarsa getter ranglar ham yangilansin
+  @override
+  void didChangePlatformBrightness() {
+    if (themeMode.value == ThemeMode.system) rebuildAll();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: themeMode,
+        builder: (_, mode, _) => MaterialApp(
+          title: 'AnimeUZ',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(light: true),
+          darkTheme: buildTheme(),
+          themeMode: mode,
+          home: widget.initError == null ? const RootShell() : _InitError(widget.initError!),
+        ),
       );
 }
 
@@ -72,7 +100,7 @@ class _InitError extends StatelessWidget {
               const SizedBox(height: 12),
               const Text('Ishga tushishda xato', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              SelectableText(error, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+              SelectableText(error, textAlign: TextAlign.center, style: TextStyle(color: muted)),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: () =>

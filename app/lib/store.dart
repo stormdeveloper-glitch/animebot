@@ -86,6 +86,10 @@ class Store {
 
   static Future<void> forgetEpisode(int dataId) async => _saveMeta((await episodeMeta())..remove(dataId));
 
+  // ── Mavzu (dark/light/system) ──
+  static Future<String?> themeMode() async => (await _prefs).getString('theme_mode');
+  static Future<void> setThemeMode(String m) async => (await _prefs).setString('theme_mode', m);
+
   // ── AI uchun qurilma ID ──
   static Future<String> deviceId() async {
     final p = await _prefs;

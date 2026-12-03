@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ad_banner.dart';
+import '../theme.dart';
 import '../video_cache.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -38,6 +39,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Sozlamalar')),
       body: ListView(children: [
+        ListTile(
+          leading: const Icon(Icons.palette_outlined),
+          title: const Text('Mavzu'),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ValueListenableBuilder(
+              valueListenable: themeMode,
+              builder: (_, mode, _) => SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: ThemeMode.dark, label: Text("Qorong'i"), icon: Icon(Icons.dark_mode_outlined)),
+                  ButtonSegment(value: ThemeMode.light, label: Text("Yorug'"), icon: Icon(Icons.light_mode_outlined)),
+                  ButtonSegment(value: ThemeMode.system, label: Text('Tizim'), icon: Icon(Icons.phone_android_outlined)),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) => setThemeMode(s.first),
+              ),
+            ),
+          ),
+        ),
         FutureBuilder<int>(
           future: _size,
           builder: (_, snap) => ListTile(
