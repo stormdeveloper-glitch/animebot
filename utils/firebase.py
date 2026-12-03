@@ -54,6 +54,25 @@ def _ver(v: str) -> tuple:
         return ()
 
 
+class _NoCredential(credentials.Base):
+    """App Check JWT'ni tekshirish faqat ochiq JWKS'ni talab qiladi; firebase-admin esa baribir kalit so'raydi."""
+
+    def get_credential(self):
+        import google.auth.credentials
+        return google.auth.credentials.AnonymousCredentials()
+
+
+_app_check_app = None
+
+
+def app_check_app():
+    """Service account'siz ishlaydigan alohida app (Railway'da FIREBASE_CREDENTIALS yo'q)."""
+    global _app_check_app
+    if _app_check_app is None:
+        _app_check_app = firebase_admin.initialize_app(_NoCredential(), {"projectId": FIREBASE_PROJECT_ID}, name="app-check")
+    return _app_check_app
+
+
 async def check_app_request(request) -> tuple[int, str] | None:
     """Ilova so'rovini tekshiradi. Xato bo'lsa (status, sabab), to'g'ri bo'lsa None.
 
@@ -70,7 +89,7 @@ async def check_app_request(request) -> tuple[int, str] | None:
     if APP_CHECK_REQUIRED:
         token = h.get("X-Firebase-AppCheck", "")
         try:
-            claims = await asyncio.to_thread(app_check.verify_token, token, get_app()) if token else None
+            claims = await asyncio.to_thread(app_check.verify_token, token, app_check_app()) if token else None
         except Exception:
             claims = None
         if not claims or claims.get("sub") not in APP_FIREBASE_IDS:
