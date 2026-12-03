@@ -31,7 +31,7 @@ object AppGuard {
 
     // ── Imzo: build paytida GUARD_CERT_SHA256 da berilgan sertifikat(lar)dan biri bo'lishi shart ──
     private fun signatureOk(ctx: Context): Boolean {
-        val allowed = BuildConfig.GUARD_CERT_SHA256.split(',').map { norm(it) }.filter { it.isNotEmpty() }
+        val allowed = BuildConfig.GUARD_CERT_SHA256.split(',', ';').map { norm(it) }.filter { it.isNotEmpty() }
         // shortcut: pin berilmagan build'da imzo tekshirilmaydi; release AAB doim -P GUARD_CERT_SHA256 bilan build qilinadi
         if (allowed.isEmpty()) return true
         return certs(ctx).any { it in allowed }

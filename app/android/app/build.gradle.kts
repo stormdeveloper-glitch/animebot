@@ -40,6 +40,7 @@ android {
             (project.findProperty("ADMOB_APP_ID") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
         // Guard: ruxsat etilgan imzo sertifikatlari SHA-256 (vergul bilan). Play'ga chiqqanda
         // Play Console > App signing'dagi "App signing key" SHA-256 ham qo'shilishi SHART, aks holda ilova yopiladi.
+        // Ajratuvchi ";" (flutter -P vergul bilan bo'lib yuboradi).
         buildConfigField("String", "GUARD_CERT_SHA256",
             "\"${(project.findProperty("GUARD_CERT_SHA256") as String?) ?: ""}\"")
         // true: faqat Play Market'dan o'rnatilgan nusxa ishlaydi
@@ -65,6 +66,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
