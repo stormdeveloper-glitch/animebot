@@ -30,6 +30,17 @@ android {
         // AdMob app ID: flutter build apk -P ADMOB_APP_ID=ca-app-pub-xxx~yyy (sukut: Google test ID)
         manifestPlaceholders["admobAppId"] =
             (project.findProperty("ADMOB_APP_ID") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
+        // Guard: ruxsat etilgan imzo sertifikatlari SHA-256 (vergul bilan). Play'ga chiqqanda
+        // Play Console > App signing'dagi "App signing key" SHA-256 ham qo'shilishi SHART, aks holda ilova yopiladi.
+        buildConfigField("String", "GUARD_CERT_SHA256",
+            "\"${(project.findProperty("GUARD_CERT_SHA256") as String?) ?: ""}\"")
+        // true: faqat Play Market'dan o'rnatilgan nusxa ishlaydi
+        buildConfigField("boolean", "GUARD_REQUIRE_PLAY",
+            ((project.findProperty("GUARD_REQUIRE_PLAY") as String?) ?: "false"))
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
