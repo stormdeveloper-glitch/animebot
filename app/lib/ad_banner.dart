@@ -1,8 +1,38 @@
+import 'dart:async';
+
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Banner reklama unit ID: --dart-define=ADMOB_BANNER_ID=ca-app-pub-xxx/yyy (sukut: Google test ID)
 const _bannerId = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
+
+/// UMP (Google EU User Consent Policy): kerak bo'lsa rozilik oynasi chiqadi, reklama faqat ruxsat bo'lsa yuklanadi.
+/// Birinchi murojaatda bir marta ishga tushadi (main() runApp'dan keyin chaqiradi).
+final Future<bool> adsAllowed = _initAds();
+
+Future<bool> _initAds() async {
+  try {
+    final done = Completer<void>();
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () => ConsentForm.loadAndShowConsentFormIfRequired((_) => done.complete()),
+      (_) => done.complete(), // tarmoq xatosi: oldingi rozilik holati bilan davom etamiz
+    );
+    await done.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+    if (!await ConsentInformation.instance.canRequestAds()) return false;
+    await MobileAds.instance.initialize();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Sozlamalarda "Reklama maxfiyligi" tugmasi faqat UMP talab qilganda (EEA/UK) ko'rinadi.
+Future<bool> privacyOptionsRequired() async {
+  await adsAllowed;
+  return await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+      PrivacyOptionsRequirementStatus.required;
+}
 
 /// Ekran pastidagi moslashuvchan banner. Reklama yuklanmasa joy egallamaydi.
 class AdBanner extends StatefulWidget {
@@ -25,6 +55,7 @@ class _AdBannerState extends State<AdBanner> {
   }
 
   Future<void> _load() async {
+    if (!await adsAllowed || !mounted) return;
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
         MediaQuery.sizeOf(context).width.truncate());
     if (size == null || !mounted) return;

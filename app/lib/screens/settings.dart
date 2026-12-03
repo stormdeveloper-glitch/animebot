@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import '../ad_banner.dart';
 import '../video_cache.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -11,6 +14,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late Future<int> _size = VideoCache.sizeBytes();
+  final _privacyRequired = privacyOptionsRequired();
 
   Future<void> _clear() async {
     final ok = await showDialog<bool>(
@@ -42,6 +46,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(snap.hasData ? VideoCache.formatSize(snap.data!) : 'Hisoblanmoqda...'),
             trailing: FilledButton.tonal(onPressed: snap.data == 0 ? null : _clear, child: const Text('Tozalash')),
           ),
+        ),
+        FutureBuilder<bool>(
+          future: _privacyRequired,
+          builder: (_, snap) => snap.data != true
+              ? const SizedBox.shrink()
+              : ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text('Reklama maxfiyligi'),
+                  subtitle: const Text("Reklama rozilik sozlamalarini o'zgartirish"),
+                  onTap: () => ConsentForm.showPrivacyOptionsForm((_) {}),
+                ),
         ),
         FutureBuilder<PackageInfo>(
           future: PackageInfo.fromPlatform(),

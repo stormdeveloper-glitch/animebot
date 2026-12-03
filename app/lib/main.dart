@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -41,10 +42,8 @@ Future<void> main() async {
   } catch (e) {
     initError = '$e';
   }
-  try {
-    MobileAds.instance.initialize(); // kutmaymiz: ilova ochilishini sekinlashtirmasin
-  } catch (_) {}
   runApp(AnimeApp(initError: initError));
+  unawaited(adsAllowed); // rozilik + MobileAds init; kutmaymiz: ilova ochilishini sekinlashtirmasin
 }
 
 class AnimeApp extends StatelessWidget {

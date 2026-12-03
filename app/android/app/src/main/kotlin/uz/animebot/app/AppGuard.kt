@@ -24,7 +24,7 @@ object AppGuard {
         if (!BuildConfig.DEBUG && ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) t += "debuggable"
         if (rooted(ctx)) t += "root"
         if (hooked(ctx)) t += "hook"
-        if (emulator()) t += "emulator"
+        // Emulyator bloklanmaydi: Play pre-launch testi va tekshiruvchilar emulyatorda ishga tushiradi
         if (BuildConfig.GUARD_REQUIRE_PLAY && installer(ctx) != "com.android.vending") t += "installer"
         return t
     }
@@ -104,20 +104,6 @@ object AppGuard {
                 it.className.startsWith("de.robv.android.xposed") || it.className.startsWith("com.saurik.substrate")
             }) return true
         return hookApps.any { installed(ctx, it) }
-    }
-
-    // ── Emulator ──
-    private fun emulator(): Boolean {
-        val fp = Build.FINGERPRINT.lowercase()
-        val model = Build.MODEL.lowercase()
-        val hw = Build.HARDWARE.lowercase()
-        val product = Build.PRODUCT.lowercase()
-        return fp.startsWith("generic") || fp.startsWith("unknown") || fp.contains("emulator") ||
-            model.contains("google_sdk") || model.contains("emulator") || model.contains("android sdk built for") ||
-            hw.contains("goldfish") || hw.contains("ranchu") || hw.contains("vbox86") ||
-            product.contains("sdk_gphone") || product.contains("vbox86p") || product.contains("emulator") ||
-            Build.MANUFACTURER.contains("Genymotion", ignoreCase = true) ||
-            File("/dev/qemu_pipe").exists() || File("/dev/socket/qemud").exists()
     }
 
     private fun installed(ctx: Context, pkg: String): Boolean = try {

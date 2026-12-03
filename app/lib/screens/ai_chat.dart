@@ -14,7 +14,8 @@ class AiChatScreen extends StatefulWidget {
 class _Msg {
   final String text;
   final bool me;
-  _Msg(this.text, this.me);
+  final String? question; // AI javobiga sabab bo'lgan savol: shikoyatda yuboriladi
+  _Msg(this.text, this.me, [this.question]);
 }
 
 class _AiChatScreenState extends State<AiChatScreen> {
@@ -56,11 +57,34 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _msgs.add(_Msg(reply, false));
+      _msgs.add(_Msg(reply, false, text));
       _busy = false;
     });
     _toEnd();
     _refreshQuota();
+  }
+
+  // Google Play Generativ AI siyosati: haqoratli/zararli javobni ilova ichidan shikoyat qilish
+  Future<void> _reportReply(_Msg m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Javobni shikoyat qilish'),
+        content: const Text("Bu AI javobi haqoratli, zararli yoki noto'g'rimi? Savol va javob adminlarga yuboriladi."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Bekor')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yuborish')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Api.report('complaint', 'AI javob (ilova)', '', 'Savol: ${m.question}\n---\nAI javobi: ${m.text}');
+      messenger.showSnackBar(const SnackBar(content: Text('Shikoyat yuborildi. Rahmat!')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e is ApiError ? '$e' : "Yuborib bo'lmadi")));
+    }
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,7 +124,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             controller: _scroll,
             padding: const EdgeInsets.all(16),
             itemCount: _msgs.length + (_busy ? 1 : 0),
-            itemBuilder: (_, i) => i == _msgs.length ? const _Typing() : FadeSlideIn(index: 0, child: _bubble(_msgs[i])),
+            itemBuilder: (_, i) => i == _msgs.length ? const _Typing() : FadeSlideIn(index: 0, child: _messageView(_msgs[i])),
           ),
         ),
         SafeArea(
@@ -149,6 +173,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
           child: SelectableText(m.text, style: const TextStyle(height: 1.4)),
         ),
       );
+
+  Widget _messageView(_Msg m) => m.question == null
+      ? _bubble(m)
+      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _bubble(m),
+          TextButton.icon(
+            onPressed: () => _reportReply(m),
+            style: TextButton.styleFrom(foregroundColor: muted, visualDensity: VisualDensity.compact),
+            icon: const Icon(Icons.flag_outlined, size: 16),
+            label: const Text('Shikoyat', style: TextStyle(fontSize: 12)),
+          ),
+        ]);
 }
 
 class _Typing extends StatelessWidget {
