@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../store.dart';
 import '../theme.dart';
+import '../video_cache.dart';
 import '../widgets.dart';
 import 'admin.dart';
 import 'global_search.dart';
@@ -22,6 +25,7 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(IconData, String, String, Color, VoidCallback)>[
       (Icons.favorite_rounded, 'Sevimlilar', 'Saqlangan animelar', accent2, () => _push(context, const FavoritesScreen())),
+      (Icons.download_done_rounded, 'Yuklanganlar', "Internetsiz ko'rish", green, () => _push(context, const DownloadsScreen())),
       (Icons.history_rounded, "Ko'rish tarixi", 'Qayerda to\'xtagansiz', violet, () => _push(context, const HistoryScreen())),
       (Icons.public_rounded, 'Global qidiruv', 'AniList bazasi', green, () => _push(context, const GlobalSearchScreen())),
       (Icons.photo_library_rounded, 'Galereya', 'Barcha posterlar', gold, () => _push(context, const GalleryScreen())),
@@ -189,6 +193,81 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     PlayerScreen(anime: e.anime, episode: Episode(e.dataId, e.qism), startMs: e.posMs)));
                         setState(() => _f = Store.history());
                       },
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+}
+
+// ── Yuklanganlar (offline) ──
+class DownloadsScreen extends StatefulWidget {
+  const DownloadsScreen({super.key});
+  @override
+  State<DownloadsScreen> createState() => _DownloadsScreenState();
+}
+
+class _DownloadsScreenState extends State<DownloadsScreen> {
+  late Future<(List<(int, File, int)>, Map<int, (Anime, int)>)> _f = _load();
+
+  static Future<(List<(int, File, int)>, Map<int, (Anime, int)>)> _load() async =>
+      (await VideoCache.downloads(), await Store.episodeMeta());
+
+  Future<void> _delete(int dataId, File f) async {
+    await f.delete();
+    await Store.forgetEpisode(dataId);
+    if (mounted) setState(() => _f = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Yuklanganlar')),
+        body: FutureBuilder(
+          future: _f,
+          builder: (context, snap) {
+            if (snap.hasError) return ErrorRetry('${snap.error}', onRetry: () => setState(() => _f = _load()));
+            if (!snap.hasData) return const SizedBox.shrink();
+            final (files, meta) = snap.data!;
+            if (files.isEmpty) {
+              return const EmptyState(Icons.download_rounded,
+                  "Hali to'liq yuklangan qism yo'q.\nQismni oxirigacha ko'rsangiz, shu yerda paydo bo'ladi.");
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: files.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) {
+                final (dataId, file, size) = files[i];
+                final m = meta[dataId];
+                return FadeSlideIn(
+                  index: i,
+                  child: Material(
+                    color: card,
+                    borderRadius: BorderRadius.circular(16),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(8),
+                      leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                              width: 46,
+                              height: 64,
+                              child: m == null
+                                  ? const ColoredBox(color: card2, child: Icon(Icons.movie_rounded))
+                                  : PosterImage(m.$1.poster))),
+                      title: Text(m?.$1.nom ?? 'Video #$dataId', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('${m == null ? '' : '${m.$2}-qism · '}${VideoCache.formatSize(size)}',
+                          style: const TextStyle(color: muted)),
+                      trailing: IconButton(
+                        tooltip: "O'chirish",
+                        icon: const Icon(Icons.delete_outline_rounded, color: accent2),
+                        onPressed: () => _delete(dataId, file),
+                      ),
+                      onTap: m == null
+                          ? null
+                          : () => _push(context, PlayerScreen(anime: m.$1, episode: Episode(dataId, m.$2))),
                     ),
                   ),
                 );

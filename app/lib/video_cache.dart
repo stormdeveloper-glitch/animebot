@@ -19,6 +19,19 @@ class VideoCache {
     return total;
   }
 
+  /// To'liq yuklangan fayl nomidan dataId (`123.mp4` → 123); .part va boshqalar → null.
+  static int? dataIdOf(String name) => int.tryParse(RegExp(r'^(\d+)\.mp4$').firstMatch(name)?.group(1) ?? '');
+
+  /// Internetsiz o'ynaydigan qismlar: (dataId, fayl, hajmi).
+  static Future<List<(int, File, int)>> downloads() async {
+    final out = <(int, File, int)>[];
+    await for (final f in (await dir()).list()) {
+      final id = f is File ? dataIdOf(f.uri.pathSegments.last) : null;
+      if (id != null) out.add((id, f as File, await f.length()));
+    }
+    return out;
+  }
+
   static Future<void> clear() async {
     final d = await dir();
     await d.delete(recursive: true);

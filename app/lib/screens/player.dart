@@ -28,6 +28,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    Store.rememberEpisode(widget.anime, widget.episode.dataId, widget.episode.qism); // Yuklanganlar ro'yxati uchun
     Telegram.open(widget.episode.dataId).then((path) {
       if (!mounted) return;
       setState(() => _path = path);

@@ -6,6 +6,7 @@ import '../api.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'more.dart' show DownloadsScreen;
 import 'player.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -37,7 +38,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: FutureBuilder<List<Anime>>(
           future: _animes,
           builder: (context, snap) {
-            if (snap.hasError) return ErrorRetry("Ma'lumot yuklab bo'lmadi", onRetry: _reload);
+            if (snap.hasError) {
+              return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                ErrorRetry("Ma'lumot yuklab bo'lmadi", onRetry: _reload),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+                  icon: const Icon(Icons.download_done_rounded),
+                  label: const Text("Yuklanganlarni internetsiz ko'rish"),
+                ),
+              ]);
+            }
             final all = snap.data;
             return RefreshIndicator(
               onRefresh: _reload,

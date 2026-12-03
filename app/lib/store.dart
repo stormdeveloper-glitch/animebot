@@ -64,6 +64,28 @@ class Store {
     await (await _prefs).setString('history', jsonEncode([for (final e in list.take(50)) e.toJson()]));
   }
 
+  // ── Yuklangan qismlar ma'lumoti (fayl nomida faqat dataId bor) ──
+  static Future<Map<int, (Anime, int)>> episodeMeta() async {
+    final raw = (await _prefs).getString('episode_meta');
+    if (raw == null) return {};
+    return {
+      for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries)
+        int.parse(e.key): (Anime.fromJson(e.value['anime']), e.value['qism'] as int),
+    };
+  }
+
+  static Future<void> _saveMeta(Map<int, (Anime, int)> m) async => (await _prefs).setString(
+    'episode_meta',
+    jsonEncode({
+      for (final e in m.entries) '${e.key}': {'anime': e.value.$1.raw, 'qism': e.value.$2},
+    }),
+  );
+
+  static Future<void> rememberEpisode(Anime anime, int dataId, int qism) async =>
+      _saveMeta((await episodeMeta())..[dataId] = (anime, qism));
+
+  static Future<void> forgetEpisode(int dataId) async => _saveMeta((await episodeMeta())..remove(dataId));
+
   // ── AI uchun qurilma ID ──
   static Future<String> deviceId() async {
     final p = await _prefs;
