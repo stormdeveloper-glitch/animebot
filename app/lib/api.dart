@@ -143,9 +143,13 @@ class Api {
 
   static String _q(String s) => Uri.encodeQueryComponent(s);
 
+  // Google Play "Sexual content" siyosati: xentai ilovada ko'rsatilmaydi (sayt/bot o'zgarmaydi)
+  static final _hentai = RegExp(r'xentai|hentai', caseSensitive: false);
+  static bool isHentai(String genres) => _hentai.hasMatch(genres);
+
   static Future<List<Anime>> animes({String q = ''}) async {
     final j = await _get('/api/animes?q=${_q(q)}');
-    return [for (final a in j['animes']) Anime.fromJson(a)];
+    return [for (final a in j['animes']) Anime.fromJson(a)].where((a) => !isHentai(a.janri)).toList();
   }
 
   static Future<List<Episode>> episodes(int animeId) async {
@@ -178,7 +182,7 @@ class Api {
 
   static Future<List<GlobalAnime>> anilistSearch(String q) async {
     final j = await _get('/api/anilist/search?q=${_q(q)}&per=24');
-    return [for (final a in j['results']) GlobalAnime.fromJson(a)];
+    return [for (final a in j['results']) GlobalAnime.fromJson(a)].where((a) => !isHentai(a.genres.join(','))).toList();
   }
 
   static Future<GlobalAnime> anilistDetail(int id) async =>
