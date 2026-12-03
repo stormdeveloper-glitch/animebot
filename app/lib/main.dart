@@ -17,36 +17,72 @@ const _debugToken = String.fromEnvironment('APPCHECK_DEBUG_TOKEN');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: 'AIzaSyAGglKs40LfyEp6ZXdo_2E3ws6vv82ueWE',
-      appId: '1:821095843200:android:2acd62b54a10e4f1612d65',
-      messagingSenderId: '821095843200',
-      projectId: 'animebot-uz',
-      storageBucket: 'animebot-uz.firebasestorage.app',
-    ),
-  );
-  // Litsenziya: release'da Play Integrity, debug'da konsolga yoziladigan debug token
-  await FirebaseAppCheck.instance.activate(
-    // debug token: --dart-define=APPCHECK_DEBUG_TOKEN=... (Firebase Console > App Check'da ro'yxatdan o'tkaziladi)
-    providerAndroid: kDebugMode
-        ? AndroidDebugProvider(debugToken: _debugToken.isEmpty ? null : _debugToken)
-        : const AndroidPlayIntegrityProvider(),
-  );
-  MobileAds.instance.initialize(); // kutmaymiz: ilova ochilishini sekinlashtirmasin
-  runApp(const AnimeApp());
+  // Ishga tushishdagi xato ilovani qora ekranda qoldirmasin: xato matni ekranda ko'rsatiladi
+  String? initError;
+  try {
+    MediaKit.ensureInitialized();
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyAGglKs40LfyEp6ZXdo_2E3ws6vv82ueWE',
+        appId: '1:821095843200:android:2acd62b54a10e4f1612d65',
+        messagingSenderId: '821095843200',
+        projectId: 'animebot-uz',
+        storageBucket: 'animebot-uz.firebasestorage.app',
+      ),
+    ).timeout(const Duration(seconds: 10));
+    // Litsenziya: release'da Play Integrity, debug'da token (--dart-define=APPCHECK_DEBUG_TOKEN, Firebase Console > App Check)
+    await FirebaseAppCheck.instance
+        .activate(
+          providerAndroid: kDebugMode
+              ? AndroidDebugProvider(debugToken: _debugToken.isEmpty ? null : _debugToken)
+              : const AndroidPlayIntegrityProvider(),
+        )
+        .timeout(const Duration(seconds: 10));
+  } catch (e) {
+    initError = '$e';
+  }
+  try {
+    MobileAds.instance.initialize(); // kutmaymiz: ilova ochilishini sekinlashtirmasin
+  } catch (_) {}
+  runApp(AnimeApp(initError: initError));
 }
 
 class AnimeApp extends StatelessWidget {
-  const AnimeApp({super.key});
+  final String? initError;
+  const AnimeApp({super.key, this.initError});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'AnimeUZ',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const RootShell(),
+        home: initError == null ? const RootShell() : _InitError(initError!),
+      );
+}
+
+class _InitError extends StatelessWidget {
+  final String error;
+  const _InitError(this.error);
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.error_outline_rounded, size: 48, color: accent),
+              const SizedBox(height: 12),
+              const Text('Ishga tushishda xato', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              SelectableText(error, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const RootShell())),
+                child: const Text('Baribir davom etish'),
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
