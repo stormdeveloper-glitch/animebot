@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Banner reklama unit ID: --dart-define=ADMOB_BANNER_ID=ca-app-pub-xxx/yyy (sukut: Google test ID)
-const _bannerId = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
+/// Banner reklama unit ID: --dart-define=ADMOB_BANNER_ID=... bilan almashtirsa bo'ladi.
+/// Release: AnimeUZ Banner; debug/profile: Google test ID (o'z reklamasini bosish AdMob siyosatiga zid).
+const _bannerId = String.fromEnvironment('ADMOB_BANNER_ID',
+    defaultValue: kReleaseMode ? 'ca-app-pub-8976158462720093/3458069596' : 'ca-app-pub-3940256099942544/6300978111');
 
 /// UMP (Google EU User Consent Policy): kerak bo'lsa rozilik oynasi chiqadi, reklama faqat ruxsat bo'lsa yuklanadi.
 /// Birinchi murojaatda bir marta ishga tushadi (main() runApp'dan keyin chaqiradi).

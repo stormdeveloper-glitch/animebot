@@ -67,6 +67,9 @@ android {
         release {
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // AnimeUZ AdMob app ID (debug'da defaultConfig'dagi Google test ID qoladi)
+            manifestPlaceholders["admobAppId"] =
+                (project.findProperty("ADMOB_APP_ID") as String?) ?: "ca-app-pub-8976158462720093~3653510712"
         }
     }
 }
