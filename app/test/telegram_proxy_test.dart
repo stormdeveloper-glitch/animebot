@@ -49,7 +49,7 @@ void main() {
   setUpAll(() async {
     tmp = await Directory.systemTemp.createTemp('vc');
     PackageInfo.setMockInitialValues(
-        appName: 'a', packageName: 'uz.animebot.app', version: '1.0.0', buildNumber: '1', buildSignature: '');
+        appName: 'a', packageName: 'uz.animeofficial.app', version: '1.0.0', buildNumber: '1', buildSignature: '');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => tmp.path);
   });

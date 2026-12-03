@@ -14,7 +14,7 @@ import java.security.MessageDigest
  * Bu qatlam esa buzilgan muhitda ilovaning o'zini ishlatmaydi.
  */
 object AppGuard {
-    private const val PACKAGE = "uz.animebot.app"
+    private const val PACKAGE = "uz.animeofficial.app"
 
     fun check(ctx: Context): List<String> {
         val t = mutableListOf<String>()
