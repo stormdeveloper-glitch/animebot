@@ -11,6 +11,8 @@ import 'home.dart' show fmtMs;
 import 'player.dart';
 import 'settings.dart';
 
+const _showAdmin = bool.fromEnvironment('SHOW_ADMIN');
+
 void _push(BuildContext c, Widget w) => Navigator.push(c, MaterialPageRoute(builder: (_) => w));
 
 class MoreScreen extends StatelessWidget {
@@ -27,7 +29,9 @@ class MoreScreen extends StatelessWidget {
       (Icons.shield_rounded, 'Adminlar', 'Jamoa', violet, () => _push(context, const AdminsScreen())),
       (Icons.feedback_rounded, 'Shikoyat / Taklif', 'Adminga yozish', accent2, () => _push(context, const ReportScreen())),
       (Icons.settings_rounded, 'Sozlamalar', 'Kesh, versiya', muted, () => _push(context, const SettingsScreen())),
-      (Icons.admin_panel_settings_rounded, 'Admin panel', 'Faqat adminlar uchun', gold, () => _push(context, adminEntry())),
+      // Play versiyada yo'q (tekshiruvchi Telegram 2FA'dan o'ta olmaydi); adminlar saytdan foydalanadi
+      if (_showAdmin)
+        (Icons.admin_panel_settings_rounded, 'Admin panel', 'Faqat adminlar uchun', gold, () => _push(context, adminEntry())),
     ];
     return Scaffold(
       body: SafeArea(
