@@ -148,7 +148,7 @@ class Api {
   static bool isHentai(String genres) => _hentai.hasMatch(genres);
 
   static Future<List<Anime>> animes({String q = ''}) async {
-    final j = await _get('/api/animes?q=${_q(q)}');
+    final j = await _get('/api/app/animes?q=${_q(q)}', app: true); // server 18+ ni bermaydi
     return [for (final a in j['animes']) Anime.fromJson(a)].where((a) => !isHentai(a.janri)).toList();
   }
 

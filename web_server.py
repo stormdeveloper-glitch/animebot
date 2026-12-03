@@ -966,9 +966,14 @@ async def anime_media_info(request):
     })
 
 
+# Play'dagi ilova 18+ toifadagi animelarni olmaydi (sayt va bot uchun o'zgarmaydi)
+_NOT_ADULT = "COALESCE(a.yosh_toifa,'') <> '18+'"
+
+
 async def api_animes(request):
     try:
         search = request.rel_url.query.get("q", "").strip()
+        adult_sql = f" AND {_NOT_ADULT}" if request.path.startswith("/api/app/") else ""
         async with aiosqlite.connect(DB_PATH) as db:
             if search:
                 words = search.split()
@@ -983,12 +988,12 @@ async def api_animes(request):
                            COALESCE(a.filler_info,'') as filler_info
                     FROM animelar a
                     LEFT JOIN anime_datas d ON d.id = a.id
-                    WHERE {conditions}
+                    WHERE {conditions}{adult_sql}
                     GROUP BY a.id ORDER BY a.qidiruv DESC LIMIT 200
                 """
             else:
                 params = []
-                query = """
+                query = f"""
                     SELECT a.id, a.nom, a.janri, a.rams, a.aniType, a.qismi,
                            a.fandub, a.yili, a.davlat, a.qidiruv,
                            COALESCE(a.liklar,0), COALESCE(a.desliklar,0),
@@ -997,6 +1002,7 @@ async def api_animes(request):
                            COALESCE(a.filler_info,'') as filler_info
                     FROM animelar a
                     LEFT JOIN anime_datas d ON d.id = a.id
+                    WHERE 1=1{adult_sql}
                     GROUP BY a.id ORDER BY a.id DESC LIMIT 500
                 """
             async with db.execute(query, params) as cursor:
@@ -1116,7 +1122,8 @@ async def api_app_episodes(request):
     """Ilova uchun qismlar: file_id TDLib orqali Telegramdan stream qilinadi (app_guard tekshiradi)."""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
-            "SELECT data_id, qism, file_id FROM anime_datas WHERE id=? ORDER BY qism ASC",
+            f"SELECT d.data_id, d.qism, d.file_id FROM anime_datas d JOIN animelar a ON a.id = d.id "
+            f"WHERE d.id=? AND {_NOT_ADULT} ORDER BY d.qism ASC",
             (request.match_info["anime_id"],)
         ) as c:
             rows = await c.fetchall()
@@ -1165,7 +1172,8 @@ async def _mtproto_response(request, file_id: str):
 async def api_app_stream(request):
     """Ilova uchun qism stream'i (app_guard tekshiradi)."""
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT file_id FROM anime_datas WHERE data_id=?",
+        async with db.execute(f"SELECT d.file_id FROM anime_datas d JOIN animelar a ON a.id = d.id "
+                              f"WHERE d.data_id=? AND {_NOT_ADULT}",
                               (request.match_info["data_id"],)) as c:
             row = await c.fetchone()
     if not row:
@@ -4067,6 +4075,7 @@ def create_app():
     app.router.add_get("/api/bot-info", api_bot_info)
     app.router.add_get("/api/firebase/config", api_firebase_config)
     app.router.add_get("/api/app/me", api_app_me)
+    app.router.add_get("/api/app/animes", api_animes)
     app.router.add_get("/api/app/episodes/{anime_id}", api_app_episodes)
     app.router.add_get("/api/app/stream/{data_id}", api_app_stream)
     app.router.add_get("/bot-icon", bot_icon)
