@@ -7,6 +7,20 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'player.dart';
 
+Set<String> genresOf(String janri) =>
+    {for (final g in janri.toLowerCase().split(RegExp(r'[,#|/;\n]+'))) if (g.trim().isNotEmpty) g.trim()};
+
+/// Eng ko'p umumiy janrli animelar (o'zi va umumiy janrsizlar chiqmaydi), teng bo'lsa ommaboproq oldin.
+List<Anime> similarAnimes(Anime a, List<Anime> all, {int n = 10}) {
+  final mine = genresOf(a.janri);
+  final scored = [
+    for (final b in all)
+      if (b.id != a.id) (b, genresOf(b.janri).intersection(mine).length)
+  ].where((e) => e.$2 > 0).toList()
+    ..sort((x, y) => x.$2 != y.$2 ? y.$2.compareTo(x.$2) : y.$1.qidiruv.compareTo(x.$1.qidiruv));
+  return [for (final e in scored.take(n)) e.$1];
+}
+
 class AnimePage extends StatefulWidget {
   final Anime anime;
   final String heroTag;
@@ -17,6 +31,8 @@ class AnimePage extends StatefulWidget {
 
 class _AnimePageState extends State<AnimePage> {
   late Future<List<Episode>> _episodes = Api.episodes(widget.anime.id);
+  late final Future<List<Anime>> _similar =
+      Api.animes().then((all) => similarAnimes(widget.anime, all)).catchError((_) => <Anime>[]);
   bool _fav = false;
   WatchEntry? _last;
   bool _expanded = false;
@@ -148,6 +164,26 @@ class _AnimePageState extends State<AnimePage> {
                         child: _EpisodeButton(e, watched: _last?.qism == e.qism, onTap: () => _play(e)),
                       ),
                     ),
+                ]);
+              },
+            ),
+            FutureBuilder<List<Anime>>(
+              future: _similar,
+              builder: (context, snap) {
+                final items = snap.data ?? const <Anime>[];
+                if (items.isEmpty) return const SizedBox.shrink();
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SectionTitle("O'xshash animelar"),
+                  SizedBox(
+                    height: 235,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => FadeSlideIn(
+                          index: i, child: SizedBox(width: 132, child: PosterCard(items[i], heroTag: 'similar${a.id}'))),
+                    ),
+                  ),
                 ]);
               },
             ),
