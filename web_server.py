@@ -786,10 +786,10 @@ async def _video_first_frame(body: bytes) -> bytes | None:
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
             _, err = await asyncio.wait_for(proc.communicate(), timeout=30)
         except (OSError, asyncio.TimeoutError) as e:
-            print(f"[poster] ffmpeg ishlamadi: {e}")
+            print(f"[poster] ffmpeg ishlamadi: {e}", flush=True)
             return None
         if proc.returncode != 0 or not os.path.exists(dst):
-            print(f"[poster] ffmpeg xato: {err.decode(errors='ignore')[:200]}")
+            print(f"[poster] ffmpeg xato: {err.decode(errors='ignore')[:200]}", flush=True)
             return None
         with open(dst, "rb") as f:
             return f.read()
@@ -879,11 +879,11 @@ async def _download_poster(anime_id, rams: str) -> str | None:
                         pass
             return path
         except _PosterPermanentError as e:
-            print(f"[poster] anime={anime_id} yuklab bo'lmadi: {e}")
+            print(f"[poster] anime={anime_id} yuklab bo'lmadi: {e}", flush=True)
             return None
         except Exception as e:
             if attempt == POSTER_RETRIES:
-                print(f"[poster] anime={anime_id} {attempt} urinishdan keyin xato: {e}")
+                print(f"[poster] anime={anime_id} {attempt} urinishdan keyin xato: {e}", flush=True)
                 return None
             await asyncio.sleep(min(2 ** attempt, 20))
     return None
