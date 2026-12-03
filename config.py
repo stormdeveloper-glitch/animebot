@@ -78,7 +78,7 @@ FIREBASE_WEB_CONFIG = {
 APP_PACKAGE_NAME   = os.getenv("APP_PACKAGE_NAME", "uz.animeofficial.app")
 APP_MIN_VERSION    = os.getenv("APP_MIN_VERSION", "1.0.0")
 APP_FIREBASE_IDS   = [x.strip() for x in os.getenv(
-    "APP_FIREBASE_IDS", "1:821095843200:android:2acd62b54a10e4f1612d65").split(",") if x.strip()]
+    "APP_FIREBASE_IDS", "1:821095843200:android:2b396fe28a14efbd612d65,1:821095843200:android:2acd62b54a10e4f1612d65").split(",") if x.strip()]
 APP_CHECK_REQUIRED = os.getenv("APP_CHECK_REQUIRED", "1") != "0"  # litsenziya: Firebase App Check (Play Integrity)
 
 # Telegram MTProto (server videoni bot nomidan stream qiladi; token telefonga bormaydi)

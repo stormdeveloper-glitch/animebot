@@ -25,7 +25,7 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
         apiKey: 'AIzaSyAGglKs40LfyEp6ZXdo_2E3ws6vv82ueWE',
-        appId: '1:821095843200:android:2acd62b54a10e4f1612d65',
+        appId: '1:821095843200:android:2b396fe28a14efbd612d65',
         messagingSenderId: '821095843200',
         projectId: 'animebot-uz',
         storageBucket: 'animebot-uz.firebasestorage.app',
