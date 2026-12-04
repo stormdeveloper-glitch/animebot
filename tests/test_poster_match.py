@@ -102,3 +102,29 @@ values, _ = asyncio.run(web_server._prepare_admin_anime_payload({"nom": "Noma'lu
 assert values["nom_en"] == "" and values["rams"] == "https://x/noto'g'ri.jpg", values
 
 print("test_poster_match: sayt admin qo'shish oqimi ham o'tdi")
+
+# --- Server ishga tushgandagi avtomatik to'ldirish: AI nomi AniList'da aynan topilib, AI tasdiqlasagina yoziladi
+con = sqlite3.connect(db_path)
+con.executemany("INSERT INTO animelar VALUES (?,?,?)", [
+    (1001, "Titanlar hujumi", ""),      # AI to'g'ri nom beradi va tasdiqlaydi -> yoziladi
+    (1002, "Yolg'on hikoya", ""),        # AI AniList'da yo'q nom to'qiydi -> yozilmaydi
+    (1003, "Shubhali qahramon", ""),       # nom AniList'da bor, lekin AI tasdiqlamaydi -> yozilmaydi
+])
+con.commit()
+con.close()
+ANILIST["attack on titan"] = [{"id": 10, "english": "Attack on Titan", "romaji": "Shingeki no Kyojin", "poster_url": "p"}]
+GUESS = {"Titanlar hujumi": "Attack on Titan", "Yolg'on hikoya": "Totally Made Up", "Shubhali qahramon": "Attack on Titan"}
+
+
+async def checking_ai(system, user):
+    if system == web_server_title.AI_CONFIRM_PROMPT:
+        return "yes" if user.startswith("Uzbek title: Titanlar hujumi") else "no"
+    return GUESS.get(user, "unknown")
+
+import utils.anime_title as web_server_title  # noqa: E402
+web_server.chat_with_ai = checking_ai
+asyncio.run(web_server._auto_backfill_nom_en(delay=0))
+assert nom_en(1001) == "Attack on Titan", nom_en(1001)
+assert not nom_en(1002) and not nom_en(1003), (nom_en(1002), nom_en(1003))
+assert nom_en(2) == "My Naruto"  # mavjud nom_en ga tegilmaydi
+print("test_poster_match: avtomatik nom_en to'ldirish ham o'tdi")

@@ -77,9 +77,28 @@ def parse_ai_title(text: str) -> str:
 
 
 AI_SYSTEM_PROMPT = (
-    "You map anime titles written in Uzbek (or translated) to their official English or romaji title. "
-    "Answer with the title only, one line, no explanation. If unsure, answer: unknown"
+    "You map anime titles written in Uzbek (often a literal translation) to the official English or romaji "
+    "title used on AniList. Answer with the exact official title only, one line, no explanation. "
+    "Never invent or translate a title yourself. If you are not certain, answer: unknown"
 )
+AI_CONFIRM_PROMPT = (
+    "You verify anime title matches. Given an Uzbek title and a candidate anime from AniList, answer 'yes' "
+    "only if you are certain they are the same anime (same series and season). Otherwise answer 'no'. "
+    "Answer with one word: yes or no."
+)
+# AI taklifi AniList'dagi rasmiy nomga deyarli aynan mos bo'lishi kerak (taxminiy o'xshashlik yetmaydi)
+AI_MIN_SCORE = 0.9
+
+
+async def _ai_confirms(ai, nom: str, item: dict) -> bool:
+    """Ikkinchi tekshiruv: AI nomzodni aynan shu anime deb tasdiqlasagina True."""
+    names = " / ".join(dict.fromkeys(t for t in (item.get("english"), item.get("romaji"), item.get("native")) if t))
+    year = f" ({item['year']})" if item.get("year") else ""
+    try:
+        answer = await ai(AI_CONFIRM_PROMPT, f"Uzbek title: {nom}\nCandidate: {names}{year}")
+    except Exception:
+        return False
+    return (answer or "").strip().lower().strip(" .!\"'*").startswith("yes")
 
 
 async def find_anilist_match(
@@ -88,7 +107,8 @@ async def find_anilist_match(
     search: Callable[[str], Awaitable[list[dict]]],
     ai: Optional[Callable[[str, str], Awaitable[Optional[str]]]] = None,
 ) -> tuple[Optional[dict], float, str]:
-    """(natija, bal, manba). Manba: "anilist" yoki "ai". AI taklifi ham AniList'da tekshiriladi."""
+    """(natija, bal, manba). Manba: "anilist" yoki "ai". AI taklifi AniList'da aynan topilishi va AI tomonidan
+    qayta tasdiqlanishi shart — aks holda natija yo'q (adashib boshqa animening nomi yozilmasin)."""
     queries = search_queries(nom, nom_en)
     best_score = 0.0
     for q in queries:
@@ -106,4 +126,6 @@ async def find_anilist_match(
     if not guess:
         return None, best_score, "anilist"
     item, score = best_anilist_match([guess], await search(guess))
-    return (item, score, "ai") if item else (None, max(best_score, score), "ai")
+    if not item or score < AI_MIN_SCORE or not await _ai_confirms(ai, clean_title(nom) or nom, item):
+        return None, max(best_score, score), "ai"
+    return item, score, "ai"

@@ -53,7 +53,8 @@ async def fake_poster(q):
 
 
 async def fake_ai(system, user):
-    return "Attack on Titan"
+    from utils.anime_title import AI_CONFIRM_PROMPT
+    return "yes" if system == AI_CONFIRM_PROMPT else "Attack on Titan"
 
 ah.fetch_anilist_poster = fake_poster
 ah.chat_with_ai = fake_ai

@@ -4354,4 +4354,21 @@ async def start_web_server():
     await site.start()
     print(f"🌐 Web server: http://0.0.0.0:{WEB_PORT}")
     asyncio.create_task(warm_poster_cache())
+    asyncio.create_task(_auto_backfill_nom_en())
     return runner
+
+
+async def _auto_backfill_nom_en(delay: float = 90):
+    """Ishga tushgach bo'sh nom_en larni to'ldiradi: faqat AniList'da tasdiqlangan rasmiy nom yoziladi
+    (AI taklifi AniList'da aynan topilishi va AI tomonidan qayta tasdiqlanishi shart). Mavjud nom_en ga tegilmaydi."""
+    await asyncio.sleep(delay)
+    try:
+        from scripts.backfill_nom_en import backfill, load_guesses
+        csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts", "nom_en_takliflar.csv")
+        guesses = load_guesses(csv_path) if os.path.isfile(csv_path) else None
+        report = await backfill(DB_PATH, _search_anilist_posters, chat_with_ai, apply=True, guesses=guesses,
+                                out=lambda m: print(f"[nom_en] {m}", flush=True))
+        print(f"[nom_en] tayyor: {sum(1 for r in report if r[4])} ta yozildi, "
+              f"{sum(1 for r in report if not r[4])} ta yozilmadi", flush=True)
+    except Exception as e:
+        print(f"[nom_en] avtomatik to'ldirish xatosi: {e}", flush=True)

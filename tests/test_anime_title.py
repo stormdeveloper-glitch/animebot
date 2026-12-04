@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.anime_title import (  # noqa: E402
-    best_anilist_match, clean_title, find_anilist_match, parse_ai_title, search_queries,
+    AI_CONFIRM_PROMPT, best_anilist_match, clean_title, find_anilist_match, parse_ai_title, search_queries,
 )
 
 # --- clean_title: real ko'rinishdagi nomlar
@@ -66,8 +66,10 @@ async def search(q):
     return DB.get(q.lower(), [])
 
 
-def make_ai(answer):
+def make_ai(answer, confirm="yes"):
     async def ai(system, user):
+        if system == AI_CONFIRM_PROMPT:
+            return confirm
         ai_calls.append(user)
         return answer
     return ai
@@ -84,6 +86,9 @@ item, score, src = asyncio.run(find_anilist_match("Titanlar hujumi", "", search,
 assert item is None
 item, score, src = asyncio.run(find_anilist_match("Titanlar hujumi", "", search, None))
 assert item is None
+# AI nomi AniList'da bor, lekin AI qayta tekshiruvda tasdiqlamasa — yozilmaydi
+item, score, src = asyncio.run(find_anilist_match("Titanlar hujumi", "", search, make_ai("Attack on Titan", "no")))
+assert item is None and src == "ai"
 
 
 async def broken_ai(system, user):
