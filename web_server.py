@@ -2262,6 +2262,38 @@ async def api_admin_update_anime(request):
     return web.json_response({"ok": True, "id": anime_id, "meta": meta, "add_episode_url": _bot_start_link(f"add_ep_{anime_id}")})
 
 
+# Tezkor kategoriya tahriri: faqat shu maydonlar, qolganlari tegilmaydi (PUT butun formani talab qiladi)
+_CATEGORY_FIELDS = {"aniType": 40, "janri": 200, "yosh_toifa": 20}
+
+
+async def api_admin_update_anime_category(request):
+    if not _admin_authorized(request):
+        return _admin_denied()
+    try:
+        anime_id = int(request.match_info["anime_id"])
+        body = await request.json()
+    except (ValueError, TypeError):
+        return web.json_response({"ok": False, "error": "Noto'g'ri so'rov"}, status=400)
+    values = {}
+    for key, max_len in _CATEGORY_FIELDS.items():
+        if key in body:
+            val = _clean_text(body.get(key))
+            if len(val) > max_len:
+                return web.json_response({"ok": False, "error": f"{key} juda uzun"}, status=400)
+            if key != "janri" and not val:
+                return web.json_response({"ok": False, "error": f"{key} bo'sh bo'lmasin"}, status=400)
+            values[key] = val
+    if not values:
+        return web.json_response({"ok": False, "error": "O'zgartiriladigan maydon yo'q"}, status=400)
+    set_sql = ", ".join(f"{key}=?" for key in values)
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(f"UPDATE animelar SET {set_sql} WHERE id=?", [*values.values(), anime_id])
+        await db.commit()
+    if cur.rowcount == 0:
+        return web.json_response({"ok": False, "error": "Anime topilmadi"}, status=404)
+    return web.json_response({"ok": True, "id": anime_id, **values})
+
+
 async def api_admin_delete_anime(request):
     if not _admin_authorized(request):
         return _admin_denied()
@@ -4245,6 +4277,7 @@ def create_app():
     app.router.add_get("/api/admin/anilist/posters", api_admin_anilist_posters)
     app.router.add_post("/api/admin/animes", api_admin_create_anime)
     app.router.add_put("/api/admin/animes/{anime_id}", api_admin_update_anime)
+    app.router.add_patch("/api/admin/animes/{anime_id}/category", api_admin_update_anime_category)
     app.router.add_delete("/api/admin/animes/{anime_id}", api_admin_delete_anime)
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_get("/api/anime-edits", api_anime_edits)
