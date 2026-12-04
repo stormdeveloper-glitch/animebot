@@ -6622,28 +6622,79 @@
 
   /* Video pleyer: YouTube uslubidagi boshqaruv paneli */
   .m-media:has(.vp) { aspect-ratio: auto; overflow: visible; }
-  .vp { position: relative; display: flex; flex-direction: column; width: 100%; background: #000; }
-  .vp:fullscreen { justify-content: center; }
-  .vp:fullscreen .modal-video { flex: 1 1 auto; max-height: calc(100vh - 56px); aspect-ratio: auto; }
-  .vp-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; background: rgba(0, 0, 0, .55); }
-  .vp-bar button, .vp-speed {
-    min-width: 44px; min-height: 36px; padding: 6px 10px; border-radius: 999px;
-    border: 1px solid var(--border); background: rgba(255, 255, 255, .06); color: var(--text);
-    font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+  /* Video pleyer: media_kit (Material) uslubi — boshqaruv video ustida, harakatsiz qolsa yashirinadi */
+  .vp { position: relative; width: 100%; background: #000; overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .vp .modal-video { display: block; width: 100%; }
+  .vp:fullscreen { display: flex; align-items: center; }
+  .vp:fullscreen .modal-video { height: 100%; max-height: 100vh; aspect-ratio: auto; }
+  .vp.idle { cursor: none; }
+  .vp-tap { position: absolute; inset: 0; z-index: 1; }
+  .vp-ui {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none;
+    background: linear-gradient(to top, rgba(0, 0, 0, .78), transparent 40%, transparent 72%, rgba(0, 0, 0, .3));
+    transition: opacity .25s ease;
   }
-  .vp-bar button:hover:not(:disabled), .vp-speed:hover { background: rgba(255, 255, 255, .14); }
-  .vp-bar button:focus-visible, .vp-speed:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .vp-bar button:disabled { opacity: .35; cursor: default; }
-  .vp-bar .vp-play { background: var(--accent); border-color: transparent; color: #fff; }
+  .vp-ui button, .vp-ui select, .vp-ui input { pointer-events: auto; }
+  .vp.idle .vp-ui { opacity: 0; }
+  .vp.idle .vp-ui button, .vp.idle .vp-ui select, .vp.idle .vp-ui input { pointer-events: none; }
+  .vp-ui button {
+    position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer;
+  }
+  .vp-ui button:hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
+  .vp-ui button:focus-visible, .vp-speed:focus-visible, .vp-seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp-ui button:disabled { opacity: .35; cursor: default; }
+  .vp-ui svg { width: 24px; height: 24px; fill: currentColor; }
+  .vp-fwd svg { transform: scaleX(-1); }
+  .vp-skip b { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); font-size: 8px; font-weight: 800; line-height: 1; }
+  .vp-center { position: absolute; inset: 0 0 56px; display: flex; align-items: center; justify-content: center; gap: min(12%, 72px); pointer-events: none; }
+  .vp-center .vp-big { width: 64px; height: 64px; background: rgba(0, 0, 0, .45); }
+  .vp-center .vp-big svg { width: 42px; height: 42px; }
+  .vp-center .vp-skip { width: 52px; height: 52px; }
+  .vp-center .vp-skip svg { width: 36px; height: 36px; }
+  .vp-center .vp-skip b { font-size: 11px; }
+  .vp .i-pause, .vp.playing .i-play, .vp .i-mute, .vp.muted .i-vol, .vp .i-fsx, .vp.fs .i-fs { display: none; }
+  .vp.playing .i-pause, .vp.muted .i-mute, .vp.fs .i-fsx { display: block; }
+  .vp.loading .vp-big { visibility: hidden; }
+  .vp-spin {
+    display: none; position: absolute; z-index: 3; top: calc(50% - 28px); left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none;
+    border: 4px solid rgba(255, 255, 255, .25); border-top-color: var(--accent); border-radius: 50%; animation: vpSpin .8s linear infinite;
+  }
+  .vp.loading .vp-spin { display: block; }
+  @keyframes vpSpin { to { transform: rotate(360deg); } }
+  .vp-bottom { position: relative; padding: 0 8px 4px; }
+  .vp-seek { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+  .vp-seek::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), rgba(255, 255, 255, .55) var(--p, 0%), rgba(255, 255, 255, .55) var(--b, 0%), rgba(255, 255, 255, .22) var(--b, 0%));
+  }
+  .vp-seek::-moz-range-track {
+    height: 3px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), rgba(255, 255, 255, .55) var(--p, 0%), rgba(255, 255, 255, .55) var(--b, 0%), rgba(255, 255, 255, .22) var(--b, 0%));
+  }
+  .vp-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--accent); }
+  .vp-seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--accent); }
+  .vp-row { display: flex; align-items: center; gap: 2px; }
+  .vp-time { padding: 0 6px; color: #fff; font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vp-grow { flex: 1; }
+  .vp-speed { -webkit-appearance: none; appearance: none; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
   .vp-speed option { background: #111; color: #fff; }
   .vp-toast {
-    position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
+    position: absolute; z-index: 3; top: calc(50% - 28px); left: 50%; transform: translate(-50%, -50%); pointer-events: none;
     padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-weight: 800; opacity: 0;
   }
   .vp-toast.show { animation: vpToast .7s ease-out; }
   @keyframes vpToast { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
-  @media (max-width: 480px) { .vp-bar button, .vp-speed { min-width: 40px; padding: 6px 8px; font-size: .8rem; } }
-  @media (prefers-reduced-motion: reduce) { .vp-toast.show { animation: none; opacity: 0; } }
+  @media (max-width: 480px) {
+    .vp-ui button { width: 32px; height: 32px; }
+    .vp-row { gap: 0; }
+    .vp-speed { padding: 0 4px; }
+    .vp-ui svg { width: 21px; height: 21px; }
+    .vp-time { padding: 0 2px; font-size: .7rem; }
+    .vp-center .vp-big { width: 54px; height: 54px; }
+    .vp-center .vp-skip { width: 44px; height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .vp-ui { transition: none; } .vp-toast.show { animation: none; } .vp-spin { animation-duration: 2.4s; } }
 </style>
 
 <body>
@@ -7622,25 +7673,37 @@
     </div>${epList}`; return;
       }
       window._epIdx = idx;
-      const last = eps.length - 1;
+      const last = eps.length - 1, I = _VP_I;
       mediaEl.innerHTML = `
     <div class="vp" id="vpWrap">
-    <video id="epVid" class="modal-video" controls controlslist="nofullscreen" ${autoplay === false ? '' : 'autoplay'} playsinline preload="${autoplay === false ? 'metadata' : 'auto'}" poster="${_cardEsc(window._curPoster)}">
+    <video id="epVid" class="modal-video" ${autoplay === false ? '' : 'autoplay'} playsinline preload="${autoplay === false ? 'metadata' : 'auto'}" poster="${_cardEsc(window._curPoster)}">
       <source src="${_cardEsc(ep.video_url)}" type="video/mp4">
     </video>
+    <div class="vp-tap"></div>
     <div class="vp-toast" id="vpToast"></div>
-    <div class="vp-bar" onclick="const b=event.target.closest('[data-a]');if(b)_vpAct(b.dataset.a)">
-      <button data-a="prev" ${idx > 0 ? '' : 'disabled'} title="Oldingi qism (Shift+P)" aria-label="Oldingi qism">⏮</button>
-      <button data-a="-90" title="90 soniya orqaga" aria-label="90 soniya orqaga">«90</button>
-      <button data-a="-10" title="10 soniya orqaga (J yoki ←)" aria-label="10 soniya orqaga">‹10</button>
-      <button data-a="play" class="vp-play" title="Ijro / pauza (K yoki Probel)" aria-label="Ijro yoki pauza">⏯</button>
-      <button data-a="10" title="10 soniya oldinga (L yoki →)" aria-label="10 soniya oldinga">10›</button>
-      <button data-a="90" title="90 soniya oldinga (opening o'tkazish)" aria-label="90 soniya oldinga">90»</button>
-      <button data-a="next" ${idx < last ? '' : 'disabled'} title="Keyingi qism (Shift+N)" aria-label="Keyingi qism">⏭</button>
-      <select class="vp-speed" title="Tezlik" aria-label="Ijro tezligi" onclick="event.stopPropagation()" onchange="_vpSpeed(this.value)">
-        ${[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => `<option value="${s}" ${s == (localStorage.getItem('vpSpeed') || 1) ? 'selected' : ''}>${s}x</option>`).join('')}
-      </select>
-      <button data-a="fs" title="To'liq ekran (F)" aria-label="To'liq ekran">⛶</button>
+    <div class="vp-spin"></div>
+    <div class="vp-ui" onclick="const b=event.target.closest('[data-a]');if(b)_vpAct(b.dataset.a)">
+      <div class="vp-center">
+        <button data-a="-10" class="vp-skip" title="10 soniya orqaga (J)" aria-label="10 soniya orqaga">${I.rew}<b>10</b></button>
+        <button data-a="play" class="vp-big" title="Ijro / pauza (K)" aria-label="Ijro yoki pauza">${I.play}${I.pause}</button>
+        <button data-a="10" class="vp-skip vp-fwd" title="10 soniya oldinga (L)" aria-label="10 soniya oldinga">${I.rew}<b>10</b></button>
+      </div>
+      <div class="vp-bottom">
+        <input class="vp-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Video vaqti">
+        <div class="vp-row">
+          <span class="vp-time">0:00 / 0:00</span>
+          <span class="vp-grow"></span>
+          <button data-a="prev" ${idx > 0 ? '' : 'disabled'} title="Oldingi qism (Shift+P)" aria-label="Oldingi qism">${I.prev}</button>
+          <button data-a="-90" class="vp-skip" title="90 soniya orqaga" aria-label="90 soniya orqaga">${I.rew}<b>90</b></button>
+          <button data-a="90" class="vp-skip vp-fwd" title="90 soniya oldinga (opening o'tkazish)" aria-label="90 soniya oldinga">${I.rew}<b>90</b></button>
+          <button data-a="next" ${idx < last ? '' : 'disabled'} title="Keyingi qism (Shift+N)" aria-label="Keyingi qism">${I.next}</button>
+          <button data-a="mute" title="Ovoz (M)" aria-label="Ovozni yoqish yoki o'chirish">${I.vol}${I.mute}</button>
+          <select class="vp-speed" title="Tezlik" aria-label="Ijro tezligi" onchange="_vpSpeed(this.value)">
+            ${[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => `<option value="${s}" ${s == (localStorage.getItem('vpSpeed') || 1) ? 'selected' : ''}>${s}x</option>`).join('')}
+          </select>
+          <button data-a="fs" title="To'liq ekran (F)" aria-label="To'liq ekran">${I.fs}${I.fsx}</button>
+        </div>
+      </div>
     </div>
     </div>
     <div id="vErr" style="display:none" class="verr">⚠️ Video ochilmadi.
@@ -7648,11 +7711,71 @@
     </div>${epList}`;
       const v = document.getElementById('epVid');
       if (v) v.addEventListener('error', () => { const e = document.getElementById('vErr'); if (e) e.style.display = 'block'; v.style.display = 'none'; });
-      if (v) {
-        v.playbackRate = Number(localStorage.getItem('vpSpeed')) || 1;
-        // YouTube kabi: qism tugasa keyingisi o'zi boshlanadi
-        v.addEventListener('ended', () => { if (window._epIdx < (window._epCache || []).length - 1) _vpAct('next'); });
-      }
+      if (v) _vpInit(v);
+    }
+    const _vpSvg = (d, c) => `<svg class="${c || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    // media_kit (Material) uslubidagi ikonlar
+    const _VP_I = {
+      play: _vpSvg('M8 5v14l11-7z', 'i-play'),
+      pause: _vpSvg('M6 19h4V5H6v14zm8-14v14h4V5h-4z', 'i-pause'),
+      rew: _vpSvg('M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'),
+      prev: _vpSvg('M6 6h2v12H6zm3.5 6l8.5 6V6z'),
+      next: _vpSvg('M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z'),
+      vol: _vpSvg('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z', 'i-vol'),
+      mute: _vpSvg('M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z', 'i-mute'),
+      fs: _vpSvg('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z', 'i-fs'),
+      fsx: _vpSvg('M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z', 'i-fsx'),
+    };
+    function _vpInit(v) {
+      const w = document.getElementById('vpWrap'), seek = w.querySelector('.vp-seek'), time = w.querySelector('.vp-time');
+      v.playbackRate = Number(localStorage.getItem('vpSpeed')) || 1;
+      const fmt = s => {
+        s = Math.max(0, Math.floor(s || 0));
+        const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0');
+        return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+      };
+      let dragging = false, hideT = 0, tapT = 0, lastTap = 0;
+      const paint = () => {
+        const d = v.duration || 0;
+        if (!dragging) seek.value = d ? Math.round(v.currentTime / d * 1000) : 0;
+        const b = d && v.buffered.length ? v.buffered.end(v.buffered.length - 1) / d * 100 : 0;
+        seek.style.setProperty('--p', seek.value / 10 + '%');
+        seek.style.setProperty('--b', b + '%');
+        time.textContent = `${fmt(seek.value / 1000 * d)} / ${fmt(d)}`;
+      };
+      // Panel harakatsiz 2.5 s dan keyin yashirinadi (pauzada doim ko'rinadi)
+      const show = () => {
+        w.classList.remove('idle'); clearTimeout(hideT);
+        if (!v.paused) hideT = setTimeout(() => { if (!w.contains(document.activeElement) || document.activeElement === seek) w.classList.add('idle'); }, 2500);
+      };
+      window._vpShow = show;
+      ['timeupdate', 'progress', 'loadedmetadata', 'durationchange'].forEach(e => v.addEventListener(e, paint));
+      v.addEventListener('play', () => { w.classList.add('playing'); show(); });
+      v.addEventListener('pause', () => { w.classList.remove('playing'); show(); });
+      v.addEventListener('waiting', () => w.classList.add('loading'));
+      ['playing', 'canplay', 'seeked', 'error'].forEach(e => v.addEventListener(e, () => w.classList.remove('loading')));
+      v.addEventListener('volumechange', () => w.classList.toggle('muted', v.muted));
+      // YouTube/media_kit kabi: qism tugasa keyingisi o'zi boshlanadi
+      v.addEventListener('ended', () => { if (window._epIdx < (window._epCache || []).length - 1) _vpAct('next'); });
+      seek.addEventListener('input', () => { dragging = true; paint(); show(); });
+      seek.addEventListener('change', () => { if (v.duration) v.currentTime = seek.value / 1000 * v.duration; dragging = false; });
+      w.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show(); });
+      w.addEventListener('focusin', show);
+      w.addEventListener('mouseleave', () => { if (!v.paused) w.classList.add('idle'); });
+      w.addEventListener('fullscreenchange', () => w.classList.toggle('fs', document.fullscreenElement === w));
+      // Bir bosish: sichqonchada ijro/pauza, telefonda panelni ko'rsatish/yashirish. Ikki marta: chap/o'ng ±10 s, o'rtasi to'liq ekran
+      w.querySelector('.vp-tap').addEventListener('pointerup', e => {
+        const r = w.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, now = Date.now();
+        clearTimeout(tapT);
+        if (now - lastTap < 300) { lastTap = 0; _vpAct(x < 0.35 ? '-10' : x > 0.65 ? '10' : 'fs'); show(); return; }
+        lastTap = now;
+        tapT = setTimeout(() => {
+          if (e.pointerType === 'mouse') _vpAct('play');
+          else if (w.classList.contains('idle')) show();
+          else if (!v.paused) w.classList.add('idle');
+        }, 300);
+      });
+      paint(); show();
     }
     // YouTube uslubidagi pleyer boshqaruvi (tugmalar va klaviatura)
     function _vpAct(a) {
@@ -7664,6 +7787,7 @@
       }
       if (!v) return;
       if (a === 'play') { v.paused ? v.play() : v.pause(); return; }
+      if (a === 'mute') { v.muted = !v.muted; return; }
       if (a === 'fs') {
         const w = document.getElementById('vpWrap');
         if (document.fullscreenElement) document.exitFullscreen();
@@ -7689,8 +7813,9 @@
       let a = map[k];
       if (e.shiftKey && k === 'n') a = 'next';
       if (e.shiftKey && k === 'p') a = 'prev';
-      if (k === 'm') { v.muted = !v.muted; e.preventDefault(); return; }
+      if (k === 'm') a = 'mute';
       if (!a) return;
+      if (window._vpShow) window._vpShow();
       // Probel/strelkalar tugma yoki videoning o'zida bosilsa, brauzerning o'z amali ham ishlab ikki marta bo'lmasin
       e.preventDefault();
       _vpAct(a);
