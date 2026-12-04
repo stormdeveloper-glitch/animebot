@@ -1,0 +1,77 @@
+"""web_server._match_anilist_for_anime: nom_en faqat bo'sh bo'lsa yoziladi, topilmaganlar eslab qolinadi.
+
+Vaqtinchalik SQLite bazada, AniList va AI soxta funksiyalar bilan.
+Ishga tushirish: python tests/test_poster_match.py
+"""
+import asyncio
+import os
+import sqlite3
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import web_server  # noqa: E402
+
+tmp = tempfile.mkdtemp()
+db_path = os.path.join(tmp, "test.db")
+con = sqlite3.connect(db_path)
+con.execute("CREATE TABLE animelar (id INTEGER PRIMARY KEY, nom TEXT, nom_en TEXT)")
+con.executemany("INSERT INTO animelar VALUES (?,?,?)", [
+    (1, "Naruto 2-fasl", ""),
+    (2, "Naruto", "My Naruto"),
+    (3, "Noma'lum anime", None),
+])
+con.commit()
+con.close()
+
+searches = []
+ANILIST = {
+    "naruto": [{"id": 20, "english": "Naruto", "romaji": "NARUTO", "poster_url": "https://x/naruto.jpg"}],
+    "my naruto": [{"id": 20, "english": "Naruto", "romaji": "NARUTO", "poster_url": "https://x/naruto.jpg"}],
+}
+
+
+async def fake_search(q):
+    searches.append(q)
+    return ANILIST.get(q.lower(), [])
+
+
+async def fake_ai(system, user):
+    return "unknown"
+
+web_server.DB_PATH = db_path
+web_server._search_anilist_posters = fake_search
+web_server.chat_with_ai = fake_ai
+web_server._anilist_misses.clear()
+
+
+def nom_en(anime_id):
+    c = sqlite3.connect(db_path)
+    try:
+        return c.execute("SELECT nom_en FROM animelar WHERE id=?", (anime_id,)).fetchone()[0]
+    finally:
+        c.close()
+
+
+# Bo'sh nom_en -> topilgan inglizcha nom yoziladi
+item = asyncio.run(web_server._match_anilist_for_anime(1, "Naruto 2-fasl", ""))
+assert item and item["id"] == 20
+assert nom_en(1) == "Naruto", nom_en(1)
+
+# Mavjud nom_en hech qachon ustidan yozilmaydi (moslik topilsa ham)
+asyncio.run(web_server._match_anilist_for_anime(2, "Naruto", "My Naruto"))
+assert nom_en(2) == "My Naruto"
+
+# Topilmasa -> None, baza o'zgarmaydi, qayta so'rovda AniList'ga chiqilmaydi
+assert asyncio.run(web_server._match_anilist_for_anime(3, "Noma'lum anime", "")) is None
+assert nom_en(3) is None
+before = len(searches)
+assert asyncio.run(web_server._match_anilist_for_anime(3, "Noma'lum anime", "")) is None
+assert len(searches) == before, "topilmagan anime eslab qolinishi kerak"
+
+# _fallback_poster_for_anime yangi moslashtiruvchidan foydalanadi
+web_server._anilist_misses.clear()
+assert asyncio.run(web_server._fallback_poster_for_anime("1")) == "https://x/naruto.jpg"
+
+print("test_poster_match: hammasi o'tdi")

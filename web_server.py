@@ -39,7 +39,8 @@ from config import (
     FIREBASE_WEB_CONFIG, ADSENSE_CLIENT,
 )
 from database import ensure_ai_tables_sqlite
-from utils.ai_assistant import generate_anime_tavsif
+from utils.ai_assistant import chat_with_ai, generate_anime_tavsif
+from utils.anime_title import find_anilist_match
 from utils.ai_provider import chat_completion, last_used
 
 WEBAPP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -906,10 +907,15 @@ async def _download_poster(anime_id, rams: str) -> str | None:
                 raise RuntimeError("bo'sh javob")
             ext = _POSTER_EXTS.get(ctype)
             if _is_video(body):
-                body = await _video_best_frame(body)
-                if not body:
-                    raise _PosterPermanentError("animatsiyadan kadr olinmadi")
-                ext = "jpg"
+                # Animatsiya posteri: avval ishonchli AniList posteri, bo'lmasa videodan aqlli kadr
+                alt = await _anilist_poster_bytes(anime_id)
+                if alt:
+                    body, ext = alt
+                else:
+                    body = await _video_best_frame(body)
+                    if not body:
+                        raise _PosterPermanentError("animatsiyadan kadr olinmadi")
+                    ext = "jpg"
             if not ext:
                 low = url.lower().split("?")[0]
                 ext = next((e for e in ("png", "webp", "gif") if low.endswith("." + e)), "jpg")
@@ -1829,13 +1835,71 @@ async def _search_anilist_posters(search_title: str) -> list[dict]:
         return []
 
 
+# shortcut: topilmagan animelar xotirada eslab qolinadi (restartda o'chadi); ko'p instansiyada umumiy kesh kerak bo'ladi
+_ANILIST_MISS_TTL = 6 * 3600
+_anilist_misses: dict[str, float] = {}
+
+
+async def _match_anilist_for_anime(anime_id, nom: str, nom_en: str) -> dict | None:
+    """Ishonchli AniList mosligi; topilsa va nom_en bo'sh bo'lsa bazaga yozadi (mavjud nom_en ustidan yozilmaydi)."""
+    key = str(anime_id)
+    if time.time() - _anilist_misses.get(key, 0) < _ANILIST_MISS_TTL:
+        return None
+    item, score, source = await find_anilist_match(nom, nom_en, _search_anilist_posters, chat_with_ai)
+    if not item:
+        _anilist_misses[key] = time.time()
+        return None
+    english = item.get("english") or item.get("romaji") or item.get("title") or ""
+    if not nom_en and english:
+        try:
+            async with aiosqlite.connect(DB_PATH) as db:
+                await db.execute(
+                    "UPDATE animelar SET nom_en=? WHERE id=? AND (nom_en IS NULL OR nom_en='')",
+                    (english, anime_id))
+                await db.commit()
+            print(f"[poster] nom_en topildi: {anime_id} {nom} -> {english} ({score:.2f}, {source})", flush=True)
+        except Exception as e:
+            print(f"[poster] nom_en saqlanmadi: {anime_id}: {e}", flush=True)
+    return item
+
+
+async def _anime_titles(anime_id) -> tuple[str, str] | None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT nom, COALESCE(nom_en,'') FROM animelar WHERE id=?", (anime_id,)) as c:
+            row = await c.fetchone()
+    return (row[0] or "", row[1] or "") if row else None
+
+
+async def _anilist_poster_bytes(anime_id) -> tuple[bytes, str] | None:
+    """MP4 posterli anime uchun ishonchli AniList posteri (baytlar, kengaytma) yoki None."""
+    try:
+        titles = await _anime_titles(anime_id)
+        item = await _match_anilist_for_anime(anime_id, *titles) if titles else None
+        url = (item or {}).get("poster_url")
+        if not url:
+            return None
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+            async with session.get(url) as resp:
+                ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if resp.status != 200 or ctype not in _POSTER_EXTS:
+                    return None
+                body = await resp.read()
+        if not body or len(body) > POSTER_MAX_BYTES:
+            return None
+        return body, _POSTER_EXTS[ctype]
+    except Exception as e:
+        print(f"[poster] AniList posteri olinmadi: {anime_id}: {e}", flush=True)
+        return None
+
+
 async def _fallback_poster_for_anime(anime_id: str) -> str:
     try:
-        async with aiosqlite.connect(DB_PATH) as db:
-            async with db.execute("SELECT nom, COALESCE(nom_en,'') FROM animelar WHERE id=?", (anime_id,)) as c:
-                row = await c.fetchone()
+        row = await _anime_titles(anime_id)
         if not row:
             return ""
+        item = await _match_anilist_for_anime(anime_id, row[0], row[1])
+        if item and item.get("poster_url"):
+            return item["poster_url"]
         for title in (row[1], row[0]):
             poster = await _fetch_anilist_poster(title)
             if poster.get("poster_url"):
