@@ -6619,6 +6619,31 @@
       animation: fxFloat 4s ease-in-out infinite;
     }
   }
+
+  /* Video pleyer: YouTube uslubidagi boshqaruv paneli */
+  .m-media:has(.vp) { aspect-ratio: auto; overflow: visible; }
+  .vp { position: relative; display: flex; flex-direction: column; width: 100%; background: #000; }
+  .vp:fullscreen { justify-content: center; }
+  .vp:fullscreen .modal-video { flex: 1 1 auto; max-height: calc(100vh - 56px); aspect-ratio: auto; }
+  .vp-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; background: rgba(0, 0, 0, .55); }
+  .vp-bar button, .vp-speed {
+    min-width: 44px; min-height: 36px; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .06); color: var(--text);
+    font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+  }
+  .vp-bar button:hover:not(:disabled), .vp-speed:hover { background: rgba(255, 255, 255, .14); }
+  .vp-bar button:focus-visible, .vp-speed:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp-bar button:disabled { opacity: .35; cursor: default; }
+  .vp-bar .vp-play { background: var(--accent); border-color: transparent; color: #fff; }
+  .vp-speed option { background: #111; color: #fff; }
+  .vp-toast {
+    position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
+    padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-weight: 800; opacity: 0;
+  }
+  .vp-toast.show { animation: vpToast .7s ease-out; }
+  @keyframes vpToast { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @media (max-width: 480px) { .vp-bar button, .vp-speed { min-width: 40px; padding: 6px 8px; font-size: .8rem; } }
+  @media (prefers-reduced-motion: reduce) { .vp-toast.show { animation: none; opacity: 0; } }
 </style>
 
 <body>
@@ -7596,16 +7621,80 @@
       <a class="m-btn" href="https://t.me/${BOT}?start=${window._curAnimeId || ''}" target="_blank" style="width:auto;padding:10px 20px">▶ Botda ko'rish</a>
     </div>${epList}`; return;
       }
+      window._epIdx = idx;
+      const last = eps.length - 1;
       mediaEl.innerHTML = `
-    <video id="epVid" class="modal-video" controls ${autoplay === false ? '' : 'autoplay'} playsinline preload="${autoplay === false ? 'metadata' : 'auto'}" poster="${_cardEsc(window._curPoster)}">
+    <div class="vp" id="vpWrap">
+    <video id="epVid" class="modal-video" controls controlslist="nofullscreen" ${autoplay === false ? '' : 'autoplay'} playsinline preload="${autoplay === false ? 'metadata' : 'auto'}" poster="${_cardEsc(window._curPoster)}">
       <source src="${_cardEsc(ep.video_url)}" type="video/mp4">
     </video>
+    <div class="vp-toast" id="vpToast"></div>
+    <div class="vp-bar" onclick="const b=event.target.closest('[data-a]');if(b)_vpAct(b.dataset.a)">
+      <button data-a="prev" ${idx > 0 ? '' : 'disabled'} title="Oldingi qism (Shift+P)" aria-label="Oldingi qism">⏮</button>
+      <button data-a="-90" title="90 soniya orqaga" aria-label="90 soniya orqaga">«90</button>
+      <button data-a="-10" title="10 soniya orqaga (J yoki ←)" aria-label="10 soniya orqaga">‹10</button>
+      <button data-a="play" class="vp-play" title="Ijro / pauza (K yoki Probel)" aria-label="Ijro yoki pauza">⏯</button>
+      <button data-a="10" title="10 soniya oldinga (L yoki →)" aria-label="10 soniya oldinga">10›</button>
+      <button data-a="90" title="90 soniya oldinga (opening o'tkazish)" aria-label="90 soniya oldinga">90»</button>
+      <button data-a="next" ${idx < last ? '' : 'disabled'} title="Keyingi qism (Shift+N)" aria-label="Keyingi qism">⏭</button>
+      <select class="vp-speed" title="Tezlik" aria-label="Ijro tezligi" onclick="event.stopPropagation()" onchange="_vpSpeed(this.value)">
+        ${[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => `<option value="${s}" ${s == (localStorage.getItem('vpSpeed') || 1) ? 'selected' : ''}>${s}x</option>`).join('')}
+      </select>
+      <button data-a="fs" title="To'liq ekran (F)" aria-label="To'liq ekran">⛶</button>
+    </div>
+    </div>
     <div id="vErr" style="display:none" class="verr">⚠️ Video ochilmadi.
       <a href="https://t.me/${BOT}?start=${window._curAnimeId || ''}" target="_blank" style="color:var(--accent)">Botda ko'rish</a>
     </div>${epList}`;
       const v = document.getElementById('epVid');
       if (v) v.addEventListener('error', () => { const e = document.getElementById('vErr'); if (e) e.style.display = 'block'; v.style.display = 'none'; });
+      if (v) {
+        v.playbackRate = Number(localStorage.getItem('vpSpeed')) || 1;
+        // YouTube kabi: qism tugasa keyingisi o'zi boshlanadi
+        v.addEventListener('ended', () => { if (window._epIdx < (window._epCache || []).length - 1) _vpAct('next'); });
+      }
     }
+    // YouTube uslubidagi pleyer boshqaruvi (tugmalar va klaviatura)
+    function _vpAct(a) {
+      const v = document.getElementById('epVid'), eps = window._epCache || [], i = window._epIdx || 0;
+      if (a === 'prev' || a === 'next') {
+        const j = a === 'next' ? i + 1 : i - 1;
+        if (eps[j]) _playEp(document.querySelector('.m-media'), eps, j, true);
+        return;
+      }
+      if (!v) return;
+      if (a === 'play') { v.paused ? v.play() : v.pause(); return; }
+      if (a === 'fs') {
+        const w = document.getElementById('vpWrap');
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (w && w.requestFullscreen) w.requestFullscreen();
+        else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone Safari
+        return;
+      }
+      const d = Number(a);
+      if (!d) return;
+      v.currentTime = Math.max(0, Math.min((v.duration || Infinity) - 0.5, v.currentTime + d));
+      const t = document.getElementById('vpToast');
+      if (t) { t.textContent = (d > 0 ? '+' : '−') + Math.abs(d) + ' s'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+    }
+    function _vpSpeed(s) {
+      localStorage.setItem('vpSpeed', s);
+      const v = document.getElementById('epVid'); if (v) v.playbackRate = Number(s) || 1;
+    }
+    document.addEventListener('keydown', e => {
+      const v = document.getElementById('epVid');
+      if (!v || !v.isConnected || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      const k = e.key.toLowerCase();
+      const map = { k: 'play', ' ': 'play', j: '-10', l: '10', arrowleft: '-10', arrowright: '10', f: 'fs' };
+      let a = map[k];
+      if (e.shiftKey && k === 'n') a = 'next';
+      if (e.shiftKey && k === 'p') a = 'prev';
+      if (k === 'm') { v.muted = !v.muted; e.preventDefault(); return; }
+      if (!a) return;
+      // Probel/strelkalar tugma yoki videoning o'zida bosilsa, brauzerning o'z amali ham ishlab ikki marta bo'lmasin
+      e.preventDefault();
+      _vpAct(a);
+    });
     function closeModal() {
       const modalBg = document.getElementById('modalBg');
       modalBg.classList.remove('open');
