@@ -62,3 +62,13 @@ report = asyncio.run(backfill(db_path, search, apply=True, limit=1, pause=0, out
 assert len(report) == 1
 
 print("test_backfill_nom_en: hammasi o'tdi")
+
+# Yo'q / bo'sh baza -> tushunarli xabar, xato emas
+msgs = []
+empty = os.path.join(tempfile.mkdtemp(), "empty.db")
+open(empty, "wb").close()
+assert asyncio.run(backfill(empty, search, pause=0, out=msgs.append)) == []
+assert asyncio.run(backfill(empty + ".yoq", search, pause=0, out=msgs.append)) == []
+assert not os.path.exists(empty + ".yoq"), "yo'q baza fayli yaratilmasligi kerak"
+assert all("topilmadi" in m for m in msgs), msgs
+print("test_backfill_nom_en: bo'sh baza holati ham o'tdi")

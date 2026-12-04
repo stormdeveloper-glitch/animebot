@@ -23,7 +23,17 @@ ANILIST_PAUSE = 1.0  # AniList: daqiqasiga 90 so'rov
 
 async def backfill(db_path, search, ai=None, apply=False, limit=0, pause=ANILIST_PAUSE, out=print):
     """Takliflar ro'yxati: (id, nom, taklif, ball, yozildimi)."""
-    sql = "SELECT id, nom FROM animelar WHERE nom_en IS NULL OR TRIM(nom_en)='' ORDER BY id"
+    # SQLite yo'q faylni jim yaratib yuboradi: bo'sh/yo'q bazada aniq xabar beramiz
+    if not os.path.isfile(db_path) or os.path.getsize(db_path) == 0:
+        out(f"Baza topilmadi yoki bo'sh: {db_path}\n"
+            "Haqiqiy baza serverda (Railway). Skriptni server konsolida yoki --db <baza nusxasi> bilan ishga tushiring.")
+        return []
+    async with aiosqlite.connect(db_path) as db:
+        async with db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='animelar'") as c:
+            if not await c.fetchone():
+                out(f"Bazada 'animelar' jadvali yo'q: {db_path}")
+                return []
+    sql ="SELECT id, nom FROM animelar WHERE nom_en IS NULL OR TRIM(nom_en)='' ORDER BY id"
     if limit:
         sql += f" LIMIT {int(limit)}"
     async with aiosqlite.connect(db_path) as db:
