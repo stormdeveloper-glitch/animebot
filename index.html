@@ -6642,7 +6642,7 @@
     border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer;
   }
   .vp-ui button:hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
-  .vp-ui button:focus-visible, .vp-speed:focus-visible, .vp-seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp-ui button:focus-visible, .vp-seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .vp-ui button:disabled { opacity: .35; cursor: default; }
   .vp-ui svg { width: 24px; height: 24px; fill: currentColor; }
   .vp-fwd svg { transform: scaleX(-1); }
@@ -6677,8 +6677,36 @@
   .vp-row { display: flex; align-items: center; gap: 2px; }
   .vp-time { padding: 0 6px; color: #fff; font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .vp-grow { flex: 1; }
-  .vp-speed { -webkit-appearance: none; appearance: none; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
-  .vp-speed option { background: #111; color: #fff; }
+  .vp-vol { -webkit-appearance: none; appearance: none; width: 70px; height: 16px; margin: 0 4px 0 0; background: transparent; cursor: pointer; }
+  .vp-vol::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+  .vp-vol::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+  .vp-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border: 0; border-radius: 50%; background: #fff; }
+  .vp-vol::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+  .vp-vol:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp-gear svg { transition: transform .25s ease; }
+  .vp.menu-open .vp-gear svg { transform: rotate(45deg); }
+  .vp-menu {
+    position: absolute; z-index: 4; right: 10px; bottom: 58px; width: min(300px, calc(100% - 20px)); max-height: calc(100% - 70px); overflow: auto;
+    display: none; padding: 6px 0; border-radius: 12px; background: rgba(28, 28, 28, .96); pointer-events: auto;
+  }
+  .vp.menu-open .vp-menu { display: block; }
+  .vp.idle .vp-menu { display: none; }
+  .vp-ui .vp-mrow {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: auto; min-height: 40px; padding: 6px 14px;
+    border: 0; border-radius: 0; background: transparent; color: #fff; font: inherit; font-size: .88rem; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .vp-ui .vp-mrow:hover { background: rgba(255, 255, 255, .1); }
+  .vp-sw { position: relative; flex: 0 0 auto; width: 34px; height: 18px; border-radius: 999px; background: rgba(255, 255, 255, .3); transition: background .2s; }
+  .vp-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .vp-mrow[aria-checked="true"] .vp-sw { background: var(--accent); }
+  .vp-mrow[aria-checked="true"] .vp-sw::after { transform: translateX(16px); }
+  .vp-menu select {
+    -webkit-appearance: none; appearance: none; max-width: 50%; padding: 4px 8px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px;
+    background: transparent; color: #fff; font: inherit; font-size: .85rem; cursor: pointer;
+  }
+  .vp-menu select option { background: #111; color: #fff; }
+  .vp-menu select:focus-visible, .vp-ui .vp-mrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (hover: none), (max-width: 480px) { .vp-vol { display: none; } }
   .vp-toast {
     position: absolute; z-index: 3; top: calc(50% - 28px); left: 50%; transform: translate(-50%, -50%); pointer-events: none;
     padding: 8px 16px; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-weight: 800; opacity: 0;
@@ -6688,7 +6716,6 @@
   @media (max-width: 480px) {
     .vp-ui button { width: 32px; height: 32px; }
     .vp-row { gap: 0; }
-    .vp-speed { padding: 0 4px; }
     .vp-ui svg { width: 21px; height: 21px; }
     .vp-time { padding: 0 2px; font-size: .7rem; }
     .vp-center .vp-big { width: 54px; height: 54px; }
@@ -7698,11 +7725,21 @@
           <button data-a="90" class="vp-skip vp-fwd" title="90 soniya oldinga (opening o'tkazish)" aria-label="90 soniya oldinga">${I.rew}<b>90</b></button>
           <button data-a="next" ${idx < last ? '' : 'disabled'} title="Keyingi qism (Shift+N)" aria-label="Keyingi qism">${I.next}</button>
           <button data-a="mute" title="Ovoz (M)" aria-label="Ovozni yoqish yoki o'chirish">${I.vol}${I.mute}</button>
-          <select class="vp-speed" title="Tezlik" aria-label="Ijro tezligi" onchange="_vpSpeed(this.value)">
-            ${[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => `<option value="${s}" ${s == (localStorage.getItem('vpSpeed') || 1) ? 'selected' : ''}>${s}x</option>`).join('')}
-          </select>
+          <input class="vp-vol" type="range" min="0" max="1" step="0.05" value="${localStorage.getItem('vpVol') || 1}" aria-label="Ovoz balandligi" oninput="_vpVolume(this.value)">
+          <button data-a="menu" class="vp-gear" title="Sozlamalar" aria-label="Sozlamalar" aria-haspopup="true" aria-expanded="false">${I.gear}</button>
           <button data-a="fs" title="To'liq ekran (F)" aria-label="To'liq ekran">${I.fs}${I.fsx}</button>
         </div>
+      </div>
+      <div class="vp-menu" role="menu" aria-label="Pleyer sozlamalari">
+        ${_vpSwitch('auto', 'Avtomatik ijro', 'Qism tugasa keyingisi boshlanadi')}
+        ${_vpSwitch('boost', 'Ovozni kuchaytirish', 'Past ovozli videolarni 2 baravar baland qiladi')}
+        ${_vpSwitch('stable', 'Barqaror balandlik', 'Baland va past joylar ovozini tenglashtiradi')}
+        <label class="vp-mrow"><span>Uyqu taymeri</span><select class="vp-sleep" onchange="_vpSleep(this.value)">
+          <option value="0">O'chiq</option><option value="15">15 daqiqa</option><option value="30">30 daqiqa</option><option value="60">60 daqiqa</option><option value="end">Qism oxirida</option>
+        </select></label>
+        <label class="vp-mrow"><span>Ijro tezligi</span><select class="vp-speed" onchange="_vpSpeed(this.value)">
+          ${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(s => `<option value="${s}" ${s == (localStorage.getItem('vpSpeed') || 1) ? 'selected' : ''}>${s == 1 ? 'Normal' : s + 'x'}</option>`).join('')}
+        </select></label>
       </div>
     </div>
     </div>
@@ -7725,10 +7762,50 @@
       mute: _vpSvg('M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z', 'i-mute'),
       fs: _vpSvg('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z', 'i-fs'),
       fsx: _vpSvg('M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z', 'i-fsx'),
+      gear: _vpSvg('M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z'),
     };
+    // Sozlamalar (localStorage'da saqlanadi): auto standart yoqiq, qolganlari o'chiq
+    const _vpOpt = k => localStorage.getItem('vp_' + k) === null ? k === 'auto' : localStorage.getItem('vp_' + k) === '1';
+    const _vpSwitch = (k, title, hint) => `<button class="vp-mrow" role="menuitemcheckbox" aria-checked="${_vpOpt(k)}" data-opt="${k}" title="${hint}"><span>${title}</span><i class="vp-sw"></i></button>`;
+    // Ovozni kuchaytirish/barqaror balandlik: Web Audio (video sayt manbasidan — /media/, CORS muammosi yo'q)
+    function _vpAudio(v) {
+      const boost = _vpOpt('boost'), stable = _vpOpt('stable');
+      if (!v || (!boost && !stable && !v._vpSrc)) return;
+      try {
+        const ctx = window._vpCtx || (window._vpCtx = new (window.AudioContext || window.webkitAudioContext)());
+        if (ctx.state === 'suspended') ctx.resume();
+        if (!v._vpSrc) { v._vpSrc = ctx.createMediaElementSource(v); v._vpGain = ctx.createGain(); v._vpComp = ctx.createDynamicsCompressor(); }
+        const { _vpSrc: src, _vpGain: gain, _vpComp: comp } = v;
+        src.disconnect(); comp.disconnect(); gain.disconnect();
+        comp.threshold.value = -28; comp.knee.value = 24; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.25;
+        gain.gain.value = (boost ? 2 : 1) * (stable ? 1.4 : 1);
+        if (stable) { src.connect(comp); comp.connect(gain); } else src.connect(gain);
+        gain.connect(ctx.destination);
+      } catch (e) { console.warn('Audio sozlamasi ishlamadi:', e); }
+    }
+    function _vpVolume(x) {
+      const v = document.getElementById('epVid'); if (!v) return;
+      v.volume = Number(x); v.muted = Number(x) === 0; localStorage.setItem('vpVol', x);
+    }
+    function _vpSleep(val) {
+      clearTimeout(window._vpSleepT); window._vpSleepEnd = val === 'end'; window._vpSleepVal = val;
+      if (val && val !== 'end' && val !== '0') window._vpSleepT = setTimeout(() => {
+        const v = document.getElementById('epVid'); if (v) v.pause();
+        window._vpSleepVal = '0'; const s = document.querySelector('.vp-sleep'); if (s) s.value = '0';
+      }, Number(val) * 60000);
+    }
+
     function _vpInit(v) {
       const w = document.getElementById('vpWrap'), seek = w.querySelector('.vp-seek'), time = w.querySelector('.vp-time');
       v.playbackRate = Number(localStorage.getItem('vpSpeed')) || 1;
+      v.volume = Number(localStorage.getItem('vpVol') || 1);
+      _vpAudio(v);
+      const sl = w.querySelector('.vp-sleep'); if (sl) sl.value = window._vpSleepVal || '0';
+      w.querySelector('.vp-menu').addEventListener('click', e => {
+        const b = e.target.closest('[data-opt]'); if (!b) return;
+        const on = !_vpOpt(b.dataset.opt); localStorage.setItem('vp_' + b.dataset.opt, on ? '1' : '0'); b.setAttribute('aria-checked', on);
+        if (b.dataset.opt !== 'auto') _vpAudio(v);
+      });
       const fmt = s => {
         s = Math.max(0, Math.floor(s || 0));
         const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0');
@@ -7746,7 +7823,7 @@
       // Panel harakatsiz 2.5 s dan keyin yashirinadi (pauzada doim ko'rinadi)
       const show = () => {
         w.classList.remove('idle'); clearTimeout(hideT);
-        if (!v.paused) hideT = setTimeout(() => { if (!w.contains(document.activeElement) || document.activeElement === seek) w.classList.add('idle'); }, 2500);
+        if (!v.paused) hideT = setTimeout(() => { if (!w.classList.contains('menu-open') && (!w.contains(document.activeElement) || document.activeElement === seek)) w.classList.add('idle'); }, 2500);
       };
       window._vpShow = show;
       ['timeupdate', 'progress', 'loadedmetadata', 'durationchange'].forEach(e => v.addEventListener(e, paint));
@@ -7754,9 +7831,12 @@
       v.addEventListener('pause', () => { w.classList.remove('playing'); show(); });
       v.addEventListener('waiting', () => w.classList.add('loading'));
       ['playing', 'canplay', 'seeked', 'error'].forEach(e => v.addEventListener(e, () => w.classList.remove('loading')));
-      v.addEventListener('volumechange', () => w.classList.toggle('muted', v.muted));
+      v.addEventListener('volumechange', () => { w.classList.toggle('muted', v.muted || v.volume === 0); const vs = w.querySelector('.vp-vol'); if (vs) vs.value = v.muted ? 0 : v.volume; });
       // YouTube/media_kit kabi: qism tugasa keyingisi o'zi boshlanadi
-      v.addEventListener('ended', () => { if (window._epIdx < (window._epCache || []).length - 1) _vpAct('next'); });
+      v.addEventListener('ended', () => {
+        if (window._vpSleepEnd) { _vpSleep('0'); const s = document.querySelector('.vp-sleep'); if (s) s.value = '0'; return; }
+        if (_vpOpt('auto') && window._epIdx < (window._epCache || []).length - 1) _vpAct('next');
+      });
       seek.addEventListener('input', () => { dragging = true; paint(); show(); });
       seek.addEventListener('change', () => { if (v.duration) v.currentTime = seek.value / 1000 * v.duration; dragging = false; });
       w.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show(); });
@@ -7765,6 +7845,7 @@
       w.addEventListener('fullscreenchange', () => w.classList.toggle('fs', document.fullscreenElement === w));
       // Bir bosish: sichqonchada ijro/pauza, telefonda panelni ko'rsatish/yashirish. Ikki marta: chap/o'ng ±10 s, o'rtasi to'liq ekran
       w.querySelector('.vp-tap').addEventListener('pointerup', e => {
+        if (w.classList.contains('menu-open')) { _vpAct('menu'); return; }
         const r = w.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, now = Date.now();
         clearTimeout(tapT);
         if (now - lastTap < 300) { lastTap = 0; _vpAct(x < 0.35 ? '-10' : x > 0.65 ? '10' : 'fs'); show(); return; }
@@ -7787,7 +7868,13 @@
       }
       if (!v) return;
       if (a === 'play') { v.paused ? v.play() : v.pause(); return; }
-      if (a === 'mute') { v.muted = !v.muted; return; }
+      if (a === 'mute') { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 1; return; }
+      if (a === 'menu') {
+        const w = document.getElementById('vpWrap'), open = w.classList.toggle('menu-open');
+        w.querySelector('.vp-gear').setAttribute('aria-expanded', open);
+        if (window._vpShow) window._vpShow();
+        return;
+      }
       if (a === 'fs') {
         const w = document.getElementById('vpWrap');
         if (document.fullscreenElement) document.exitFullscreen();
