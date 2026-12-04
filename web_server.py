@@ -62,6 +62,7 @@ query ($search: String) {
     media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
       id
       title { english romaji native }
+      synonyms
       coverImage { extraLarge large medium }
       startDate { year }
     }
@@ -1819,6 +1820,7 @@ async def _search_anilist_posters(search_title: str) -> list[dict]:
                     "english": title.get("english") or "",
                     "romaji": title.get("romaji") or "",
                     "native": title.get("native") or "",
+                    "synonyms": item.get("synonyms") or [],
                     "year": (item.get("startDate") or {}).get("year") or "",
                     "poster_url": poster_url,
                 })
