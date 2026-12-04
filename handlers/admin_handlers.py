@@ -20,6 +20,7 @@ from utils.custom_emoji import message_to_html
 from utils.tenant import current_tenant
 from utils.branding import brand_config
 from utils.ai_assistant import chat_with_ai, generate_anime_tavsif
+from utils.anime_title import find_anilist_match
 
 async def _push(event_type, text, color="c"):
     try:
@@ -1022,8 +1023,62 @@ async def process_anime_english_name(message: Message, state: FSMContext):
             except Exception:
                 await message.answer("AniList'dan poster topilmadi. Oxirida rasmni qo'lda yuborasiz.")
 
+    elif await _suggest_english_name(message, state):
+        return  # admin "Ha / Yo'q" tugmasini bosguncha keyingi qadamga o'tilmaydi
+
+    await _ask_episodes(message, state)
+
+
+async def _ask_episodes(message: Message, state: FSMContext):
     await message.answer("<b>🎥 Jami nechta qism borligini kiriting:</b>", reply_markup=boshqarish_kb(), parse_mode="HTML")
     await state.set_state(AdminStates.add_anime_episodes)
+
+
+async def _anilist_search_one(query: str) -> list[dict]:
+    poster = await fetch_anilist_poster(query)
+    return [{"title": poster["matched_title"], "poster_url": poster["poster_url"]}] if poster else []
+
+
+async def _suggest_english_name(message: Message, state: FSMContext) -> bool:
+    """/skip qilinganda o'zbekcha nomdan AniList mosligini topib, adminga tasdiqlash uchun ko'rsatadi."""
+    nom = (await state.get_data()).get("nom") or ""
+    try:
+        item, _score, _src = await find_anilist_match(nom, "", _anilist_search_one, chat_with_ai)
+    except Exception:
+        item = None
+    if not item:
+        return False
+    await state.update_data(suggested_nom_en=item["title"], suggested_poster_url=item["poster_url"])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Ha", callback_data="anien:yes"),
+        InlineKeyboardButton(text="❌ Yo'q", callback_data="anien:no"),
+    ]])
+    caption = f"🔎 <b>Topildi:</b> {html.escape(item['title'])} — to'g'rimi?"
+    try:
+        await message.answer_photo(photo=item["poster_url"], caption=caption, reply_markup=kb, parse_mode="HTML")
+    except Exception:
+        await message.answer(caption, reply_markup=kb, parse_mode="HTML")
+    return True
+
+
+@router.callback_query(AdminStates.add_anime_english_name, F.data.in_({"anien:yes", "anien:no"}))
+async def confirm_suggested_english_name(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    if callback.data == "anien:yes" and data.get("suggested_nom_en"):
+        await state.update_data(
+            nom_en=data["suggested_nom_en"],
+            anilist_poster_url=data["suggested_poster_url"],
+            anilist_matched_title=data["suggested_nom_en"],
+        )
+        await callback.answer("Saqlandi")
+    else:
+        await callback.answer("Poster oxirida qo'lda yuboriladi")
+    await state.update_data(suggested_nom_en=None, suggested_poster_url=None)
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    await _ask_episodes(callback.message, state)
 
 
 @router.message(AdminStates.add_anime_episodes)
