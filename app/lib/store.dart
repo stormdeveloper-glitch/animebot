@@ -90,6 +90,10 @@ class Store {
   static Future<String?> themeMode() async => (await _prefs).getString('theme_mode');
   static Future<void> setThemeMode(String m) async => (await _prefs).setString('theme_mode', m);
 
+  // ── Push bildirishnomalar (sukut: yoqilgan) ──
+  static Future<bool> pushEnabled() async => (await _prefs).getBool('push_enabled') ?? true;
+  static Future<void> setPushEnabled(bool on) async => (await _prefs).setBool('push_enabled', on);
+
   // ── AI uchun qurilma ID ──
   static Future<String> deviceId() async {
     final p = await _prefs;

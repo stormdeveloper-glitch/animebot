@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'ad_banner.dart';
+import 'push.dart';
 import 'screens/ai_chat.dart';
 import 'screens/catalog.dart';
 import 'screens/edits.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
   await loadThemeMode().catchError((_) {});
   runApp(AnimeApp(initError: initError));
   unawaited(adsAllowed); // rozilik + MobileAds init; kutmaymiz: ilova ochilishini sekinlashtirmasin
+  if (initError == null) unawaited(Push.init().catchError((_) {}));
 }
 
 class AnimeApp extends StatefulWidget {
@@ -78,6 +80,7 @@ class _AnimeAppState extends State<AnimeApp> with WidgetsBindingObserver {
         valueListenable: themeMode,
         builder: (_, mode, _) => MaterialApp(
           title: 'AnimeUZ',
+          navigatorKey: Push.navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: buildTheme(light: true),
           darkTheme: buildTheme(),

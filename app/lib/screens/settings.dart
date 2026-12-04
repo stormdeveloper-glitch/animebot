@@ -4,6 +4,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ad_banner.dart';
+import '../push.dart';
+import '../store.dart';
 import '../theme.dart';
 import '../video_cache.dart';
 
@@ -16,6 +18,20 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late Future<int> _size = VideoCache.sizeBytes();
   final _privacyRequired = privacyOptionsRequired();
+  late Future<bool> _push = Store.pushEnabled();
+
+  Future<void> _setPush(bool on) async {
+    var ok = false;
+    try {
+      ok = await Push.setEnabled(on);
+    } catch (_) {}
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(on ? 'Bildirishnoma ruxsati berilmadi' : "O'chirib bo'lmadi, internetni tekshiring")));
+    }
+    setState(() => _push = Store.pushEnabled());
+  }
 
   Future<void> _clear() async {
     final ok = await showDialog<bool>(
@@ -57,6 +73,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onSelectionChanged: (s) => setThemeMode(s.first),
               ),
             ),
+          ),
+        ),
+        FutureBuilder<bool>(
+          future: _push,
+          builder: (_, snap) => SwitchListTile(
+            secondary: const Icon(Icons.notifications_outlined),
+            title: const Text('Bildirishnomalar'),
+            subtitle: const Text('Yangi qismlar chiqqanda xabar berish'),
+            value: snap.data ?? false,
+            onChanged: snap.hasData ? _setPush : null,
           ),
         ),
         FutureBuilder<int>(
