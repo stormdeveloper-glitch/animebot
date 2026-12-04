@@ -92,4 +92,15 @@ async def broken_ai(system, user):
 item, score, src = asyncio.run(find_anilist_match("Titanlar hujumi", "", search, broken_ai))
 assert item is None
 
+# Inglizcha nomdagi fasl saqlanadi: 2-fasl qidiruvida 1-fasl tanlanmasin
+BAKI = [{"id": 1, "english": "Baki Hanma", "poster_url": "s1"}, {"id": 2, "english": "Baki Hanma Season 2", "poster_url": "s2"}]
+assert search_queries("Baki 2-fasl", "Baki Hanma Season 2")[0] == "Baki Hanma Season 2"
+
+
+async def baki_search(q):
+    return BAKI
+
+item, score, src = asyncio.run(find_anilist_match("Baki 2-fasl", "Baki Hanma Season 2", baki_search))
+assert item["id"] == 2, item
+
 print("test_anime_title: hammasi o'tdi")

@@ -47,9 +47,10 @@ def similarity(a: str, b: str) -> float:
 
 
 def search_queries(nom: str, nom_en: str = "") -> list[str]:
-    """AniList'da qidiriladigan nomlar: avval inglizchasi, keyin tozalangan o'zbekchasi."""
+    """AniList'da qidiriladigan nomlar: avval inglizchasi (rasmiy nomda "Season 2" bo'ladi — o'zi ham, tozalangani ham),
+    keyin tozalangan o'zbekchasi."""
     out = []
-    for q in (clean_title(nom_en), clean_title(nom)):
+    for q in ((nom_en or "").strip(), clean_title(nom_en), clean_title(nom)):
         if q and q.lower() not in (x.lower() for x in out):
             out.append(q)
     return out
@@ -91,7 +92,8 @@ async def find_anilist_match(
     queries = search_queries(nom, nom_en)
     best_score = 0.0
     for q in queries:
-        item, score = best_anilist_match(queries, await search(q))
+        # Faqat shu so'rov bilan baholanadi: "X Season 2" qidiruvida 1-fasl "X" ham to'liq mos bo'lib qolmasin
+        item, score = best_anilist_match([q], await search(q))
         if item:
             return item, score, "anilist"
         best_score = max(best_score, score)
