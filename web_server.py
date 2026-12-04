@@ -789,24 +789,52 @@ def _drop_if_video(path: str) -> str | None:
     return None
 
 
-async def _video_first_frame(body: bytes) -> bytes | None:
+# shortcut: qora/bir xil kadrni JPEG hajmidan bilamiz (Pillow yo'q); noto'g'ri tanlov ko'paysa signalstats'ga o'tish
+_PLAIN_FRAME_BYTES = 6000
+# Navbat bilan: 1-soniyadan keyingi eng xarakterli kadr, boshidan xarakterli kadr, oddiy 1-kadr
+_FRAME_ATTEMPTS = (
+    ("-ss", "1", "-i", "{src}", "-vf", "thumbnail=60"),
+    ("-i", "{src}", "-vf", "thumbnail=60"),
+    ("-i", "{src}"),
+)
+
+
+async def _ffmpeg_frame(src: str, dst: str, args: tuple) -> bytes | None:
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", *(a.format(src=src) for a in args), "-frames:v", "1", "-q:v", "2", dst]
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        _, err = await asyncio.wait_for(proc.communicate(), timeout=30)
+    except (OSError, asyncio.TimeoutError) as e:
+        print(f"[poster] ffmpeg ishlamadi: {e}", flush=True)
+        return None
+    # -ss video uzunligidan katta bo'lsa ffmpeg xatosiz, lekin kadrsiz tugaydi
+    if proc.returncode != 0 or not os.path.exists(dst):
+        if err:
+            print(f"[poster] ffmpeg xato: {err.decode(errors='ignore')[:200]}", flush=True)
+        return None
+    with open(dst, "rb") as f:
+        data = f.read()
+    os.remove(dst)
+    return data or None
+
+
+async def _video_best_frame(body: bytes) -> bytes | None:
+    """Animatsiya posteridan qora/logo bo'lmagan, eng xarakterli kadrni JPEG qilib oladi."""
+    best = None
     with tempfile.TemporaryDirectory() as d:
         src, dst = os.path.join(d, "in.mp4"), os.path.join(d, "out.jpg")
         with open(src, "wb") as f:
             f.write(body)
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-frames:v", "1", "-q:v", "2", dst,
-                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-            _, err = await asyncio.wait_for(proc.communicate(), timeout=30)
-        except (OSError, asyncio.TimeoutError) as e:
-            print(f"[poster] ffmpeg ishlamadi: {e}", flush=True)
-            return None
-        if proc.returncode != 0 or not os.path.exists(dst):
-            print(f"[poster] ffmpeg xato: {err.decode(errors='ignore')[:200]}", flush=True)
-            return None
-        with open(dst, "rb") as f:
-            return f.read()
+        for args in _FRAME_ATTEMPTS:
+            frame = await _ffmpeg_frame(src, dst, args)
+            if not frame:
+                continue
+            if len(frame) >= _PLAIN_FRAME_BYTES:
+                return frame
+            if best is None or len(frame) > len(best):
+                best = frame
+    return best
 
 
 def _cached_poster_path(anime_id, rams: str) -> str | None:
@@ -877,7 +905,7 @@ async def _download_poster(anime_id, rams: str) -> str | None:
                 raise RuntimeError("bo'sh javob")
             ext = _POSTER_EXTS.get(ctype)
             if _is_video(body):
-                body = await _video_first_frame(body)
+                body = await _video_best_frame(body)
                 if not body:
                     raise _PosterPermanentError("animatsiyadan kadr olinmadi")
                 ext = "jpg"
