@@ -75,3 +75,30 @@ web_server._anilist_misses.clear()
 assert asyncio.run(web_server._fallback_poster_for_anime("1")) == "https://x/naruto.jpg"
 
 print("test_poster_match: hammasi o'tdi")
+
+# --- Sayt admin paneli: yangi anime qo'shishda nom_en aqlli topiladi
+
+
+async def fake_photo_id(url, name=""):
+    return ""
+
+
+async def weak_fetch(title):
+    return {"poster_url": "https://x/noto'g'ri.jpg", "matched_title": "Noto'g'ri Anime"}
+
+web_server._telegram_photo_file_id = fake_photo_id
+web_server._fetch_anilist_poster = weak_fetch
+
+# Ishonchli moslik: nom_en va poster AniList'dan
+values, meta = asyncio.run(web_server._prepare_admin_anime_payload({"nom": "Naruto 2-fasl", "tavsif": "t"}))
+assert values["nom_en"] == "Naruto" and values["rams"] == "https://x/naruto.jpg", values
+
+# Admin o'zi nom_en yozgan bo'lsa — tegilmaydi
+values, _ = asyncio.run(web_server._prepare_admin_anime_payload({"nom": "Naruto", "nom_en": "My Naruto", "tavsif": "t"}))
+assert values["nom_en"] == "My Naruto"
+
+# Moslik yo'q: poster eng yaqin natijadan, lekin ishonchsiz nom nom_en ga yozilmaydi
+values, _ = asyncio.run(web_server._prepare_admin_anime_payload({"nom": "Noma'lum anime", "tavsif": "t"}))
+assert values["nom_en"] == "" and values["rams"] == "https://x/noto'g'ri.jpg", values
+
+print("test_poster_match: sayt admin qo'shish oqimi ham o'tdi")

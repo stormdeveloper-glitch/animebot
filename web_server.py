@@ -1977,11 +1977,24 @@ async def _prepare_admin_anime_payload(body: dict, *, existing_rams: str = "") -
             "poster_file_id": file_id,
         })
 
+    # Inglizcha nom berilmagan bo'lsa: o'zbekcha nomdan ishonchli AniList mosligi (AI taklifi ham AniList'da tekshiriladi)
+    matched = None
+    if not values["nom_en"]:
+        try:
+            matched, score, source = await find_anilist_match(values["nom"], "", _search_anilist_posters, chat_with_ai)
+        except Exception:
+            matched = None
+        if matched:
+            values["nom_en"] = matched.get("english") or matched.get("romaji") or matched.get("title") or ""
+            meta["nom_en_source"] = f"{source} ({score:.2f})"
+
     if not values["rams"]:
-        poster = await _fetch_anilist_poster(values["nom_en"] or values["nom"])
+        if matched and matched.get("poster_url"):
+            poster = {"poster_url": matched["poster_url"]}
+        else:
+            # Ishonchsiz eng yaqin natija faqat poster uchun; nom_en ga yozilmaydi
+            poster = await _fetch_anilist_poster(values["nom_en"] or values["nom"])
         poster_url = poster.get("poster_url", "")
-        if poster.get("matched_title") and not values["nom_en"]:
-            values["nom_en"] = poster["matched_title"]
         if poster_url:
             file_id = await _telegram_photo_file_id(poster_url, values["nom"])
             values["rams"] = file_id or poster_url
