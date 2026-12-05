@@ -81,6 +81,7 @@ class _AnimeAppState extends State<AnimeApp> with WidgetsBindingObserver {
         builder: (_, mode, _) => MaterialApp(
           title: 'AnimeUZ',
           navigatorKey: Push.navigatorKey,
+          initialRoute: '/', // havola yo'li (/poster/12) nomli route emas, uni Push ochadi
           debugShowCheckedModeBanner: false,
           theme: buildTheme(light: true),
           darkTheme: buildTheme(),

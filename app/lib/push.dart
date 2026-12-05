@@ -15,6 +15,12 @@ int? parseAnimeId(Map<String, dynamic> data) {
   return n != null && n > 0 ? n : null;
 }
 
+/// Sayt havolasidan anime_id: `https://animes.uz/poster/12` yoki `/poster/12`; boshqa yo'l bo'lsa null.
+int? parseAnimeLink(String link) {
+  final s = Uri.tryParse(link)?.pathSegments ?? const [];
+  return s.length == 2 && s[0] == 'poster' ? parseAnimeId({'anime_id': s[1]}) : null;
+}
+
 /// Push: `new_episodes` topic'ga obuna, bosilganda anime sahifasini ochish.
 // shortcut: ilova ochiq paytda kelgan bildirishnoma ko'rsatilmaydi (flutter_local_notifications kerak), talab bo'lsa qo'shiladi.
 class Push {
@@ -24,6 +30,10 @@ class Push {
     FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) await _open(initial.data);
+    // App Links: ilova yopiq bo'lsa havola boshlang'ich yo'l bo'lib keladi, ochiq bo'lsa observer'ga
+    WidgetsBinding.instance.addObserver(_LinkObserver());
+    final linked = parseAnimeLink(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
+    if (linked != null) await _openId(linked);
     if (await Store.pushEnabled()) await _subscribe();
   }
 
@@ -48,11 +58,24 @@ class Push {
 
   static Future<void> _open(Map<String, dynamic> data) async {
     final id = parseAnimeId(data);
-    if (id == null) return;
+    if (id != null) await _openId(id);
+  }
+
+  static Future<void> _openId(int id) async {
     try {
       final anime = (await Api.animes()).where((a) => a.id == id).firstOrNull;
       if (anime == null) return;
       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => AnimePage(anime)));
     } catch (_) {} // internet yo'q: ilova shunchaki bosh sahifada ochiladi
+  }
+}
+
+class _LinkObserver with WidgetsBindingObserver {
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final id = parseAnimeLink(routeInformation.uri.toString());
+    if (id == null) return false;
+    await Push._openId(id);
+    return true;
   }
 }
