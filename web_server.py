@@ -9,6 +9,7 @@ import re
 from collections import deque
 from datetime import datetime, timedelta, timezone
 import asyncio
+import functools
 import hashlib
 import html
 import os
@@ -2495,6 +2496,7 @@ def _download_instagram_edit(source_url: str) -> tuple[dict, Path, Path]:
         raise
 
 
+@functools.lru_cache(maxsize=1)  # boto3 client thread-safe; har so'rovda qayta yaratmaymiz
 def _bucket_client():
     import boto3
     from botocore.config import Config
@@ -2510,17 +2512,23 @@ def _edit_play_url(url: str) -> str:
     """Railway bucket yopiq (403) — to'g'ridan-to'g'ri bucket havolasini server orqali imzolangan havolaga aylantiradi."""
     prefix = f"{RAILWAY_BUCKET_ENDPOINT.rstrip('/')}/{RAILWAY_BUCKET_NAME}/"
     if RAILWAY_BUCKET_ENDPOINT and RAILWAY_BUCKET_NAME and url.startswith(prefix):
+        if _bucket_is_configured():
+            # Tayyor imzolangan havola: pleyer redirect'siz to'g'ridan-to'g'ri bucket'ga ulanadi (~1 s tezroq)
+            return _presign_edit(url[len(prefix):])
         return "/api/anime-edits/video/" + url[len(prefix):]
     return url
+
+
+def _presign_edit(key: str) -> str:
+    return _bucket_client().generate_presigned_url(
+        "get_object", Params={"Bucket": RAILWAY_BUCKET_NAME, "Key": key}, ExpiresIn=12 * 3600)
 
 
 async def api_anime_edit_video(request):
     key = request.match_info["key"]
     if not key.startswith("anime-edits/") or ".." in key or not _bucket_is_configured():
         raise web.HTTPNotFound()
-    signed = _bucket_client().generate_presigned_url(
-        "get_object", Params={"Bucket": RAILWAY_BUCKET_NAME, "Key": key}, ExpiresIn=6 * 3600)
-    raise web.HTTPFound(signed, headers={"Cache-Control": "private, max-age=3000"})
+    raise web.HTTPFound(_presign_edit(key), headers={"Cache-Control": "private, max-age=3000"})
 
 
 def _upload_edit_to_bucket(file_path: Path, key: str) -> str:
