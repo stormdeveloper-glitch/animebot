@@ -1,0 +1,57 @@
+name: app
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.5+6
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  material_ui: ^1.1.0
+  media_kit: ^1.2.6
+  media_kit_libs_video: ^1.0.7
+  media_kit_video: ^2.0.1
+  package_info_plus: ^10.2.2
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  msix: ^3.18.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.jpg
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.jpg"
+  min_sdk_android: 24
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icon.jpg"
+  adaptive_icon_foreground_inset: 16
+
+# Microsoft Store (MSIX). Qiymatlar Partner Center → AnimeUZ → Product identity'dan (ochiq ma'lumot).
+# Yig'ish: flutter build windows --release && dart run msix:create --store
+msix_config:
+  display_name: AnimeUZ
+  publisher_display_name: StormDeveloper
+  identity_name: StormDeveloper.AnimeUZ
+  publisher: CN=D00457EA-EA47-4A26-8BCC-3D2E2827F292
+  msix_version: 1.0.5.0
+  logo_path: windows/runner/resources/store_logo.png
+  capabilities: internetClient
+  languages: uz-latn, ru, en-us
+  store: true
+  build_windows: false
+  executable_file_name: AnimeUZ.exe
+  output_name: AnimeUZ
