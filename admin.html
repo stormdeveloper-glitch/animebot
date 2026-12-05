@@ -1038,6 +1038,12 @@
             <button class="btn" onclick="showPage('animes')">Anime ro‘yxatiga o‘tish</button>
           </div>
         </div>
+        <div class="panel">
+          <h2>Ilova do‘konlari</h2>
+          <p class="muted">Saytdagi yuklab olish tugmalari. O‘chiq bo‘lsa “Tez kunda” ko‘rinadi, yoqilsa do‘kon sahifasi ochiladi.</p>
+          <label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="linkPlay" onchange="saveAppLinks()"> Google Play Market — tayyor</label>
+          <label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="linkMsStore" onchange="saveAppLinks()"> Microsoft Store — tayyor</label>
+        </div>
       </section>
       <section id="animesPage" class="hidden">
         <div class="tools">
@@ -1308,7 +1314,9 @@
       } catch (e) { alert(e.message); } finally { btn.disabled = false; }
     }
     async function revokeMcpToken(id) { if (!confirm('Token #' + id + ' bekor qilinsinmi? Bu tokendan foydalanayotgan klientlar darhol uziladi.')) return; try { await api('/api/admin/mcp/tokens/' + id + '/revoke', { method: 'POST', body: '{}' }); await loadMcp(); } catch (e) { alert(e.message); } }
-    async function loadStats() { try { const d = await api('/api/admin/stats'); qs('#stUsers').textContent = d.users; qs('#stAnimes').textContent = d.animes; qs('#stEpisodes').textContent = d.eps; qs('#stVip').textContent = d.vip; showNotice(''); } catch (e) { showNotice(e.message); } }
+    async function loadAppLinks() { try { const d = await api('/api/app-links'); qs('#linkPlay').checked = d.play; qs('#linkMsStore').checked = d.msstore; } catch (e) { showNotice(e.message); } }
+    async function saveAppLinks() { try { const d = await api('/api/admin/app-links', { method: 'POST', body: JSON.stringify({ play: qs('#linkPlay').checked, msstore: qs('#linkMsStore').checked }) }); qs('#linkPlay').checked = d.play; qs('#linkMsStore').checked = d.msstore; showNotice('Do‘kon holati saqlandi'); } catch (e) { alert(e.message); await loadAppLinks(); } }
+    async function loadStats() { try { const d = await api('/api/admin/stats'); qs('#stUsers').textContent = d.users; qs('#stAnimes').textContent = d.animes; qs('#stEpisodes').textContent = d.eps; qs('#stVip').textContent = d.vip; showNotice(''); loadAppLinks(); } catch (e) { showNotice(e.message); } }
     async function loadAnimes() { const q = encodeURIComponent(qs('#animeSearch')?.value || ''); try { const d = await api('/api/admin/animes?q=' + q); animes = d.animes || []; qs('#animeRows').innerHTML = animes.map(a => { const epBtn = a.add_episode_url ? `<a class="btn small primary" href="${esc(a.add_episode_url)}" target="_blank" rel="noopener">Qism qo'shish</a>` : ''; return `<tr><td>${a.id}</td><td>${a.rams_url ? `<img src="${a.rams_url}" onerror="this.outerHTML='<span class=&quot;muted&quot;>Poster yo‘q</span>'">` : '<span class="muted">Poster yo‘q</span>'}</td><td><b>${esc(a.nom)}</b><div class="muted">${esc(a.nom_en || '')}</div></td><td>${esc(a.janri || '')}</td><td>${esc(a.yili || '')}</td><td>${esc(a.aniType || '')}</td><td>${a.ep_count}</td><td><div class="actions">${epBtn}<button class="btn small" onclick="openCategory(${a.id})">Kategoriya</button><button class="btn small" onclick="editAnime(${a.id})">Edit</button><button class="btn small danger" onclick="deleteAnime(${a.id})">Delete</button></div></td></tr>`; }).join('') || '<tr><td colspan="8">Anime topilmadi</td></tr>'; } catch (e) { qs('#animeRows').innerHTML = '<tr><td colspan="8">' + esc(e.message) + '</td></tr>'; } }
     async function loadUsers() { try { const d = await api('/api/admin/users'); qs('#userRows').innerHTML = (d.users || []).map(u => `<tr><td>${u.user_id}</td><td>${esc(u.status)}</td><td>${u.pul}</td><td>${u.pul2}</td><td>${u.odam}</td><td>${esc(u.ban)}</td></tr>`).join('') || '<tr><td colspan="6">Foydalanuvchi yo‘q</td></tr>'; } catch (e) { qs('#userRows').innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>'; } }
     function openAnimeForm() { qs('#animeForm').reset(); qs('#animeId').value = ''; qs('#poster_url').value = ''; clearSeasonLink(); renderSelectedPoster(null); qs('#formTitle').textContent = 'Anime qo‘shish'; qs('#qismi').value = '0'; qs('#davlat').value = 'Yaponiya'; qs('#tili').value = 'O‘zbek'; qs('#season_number').value = '1'; qs('#animeModal').classList.add('open'); }

@@ -1,0 +1,58 @@
+# AnimeUZ kompyuter ilovasi: saytdan yuklab olinadigan AnimeUZ-Setup.exe ni yig'ish.
+# Qo'lda ishga tushiriladi: GitHub → Actions → "Windows Setup" → Run workflow.
+# Natija doimiy "desktop-latest" relizga yuklanadi, sayt shu havolani beradi:
+#   https://github.com/stormdeveloper-glitch/animebot/releases/download/desktop-latest/AnimeUZ-Setup.exe
+name: Windows Setup
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-setup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build windows --release
+
+      - name: Versiyani aniqlash
+        id: ver
+        run: echo "name=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)" >> "$GITHUB_OUTPUT"
+
+      # Inno Setup windows-latest runner'da oldindan o'rnatilgan
+      - name: O'rnatuvchini yig'ish
+        run: '"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.name }}" installer.iss'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnimeUZ-Setup-${{ steps.ver.outputs.name }}
+          path: desktop/build/installer/AnimeUZ-Setup.exe
+          retention-days: 30
+
+      - name: desktop-latest relizga yuklash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view desktop-latest >/dev/null 2>&1 || \
+            gh release create desktop-latest --title "AnimeUZ Windows" --notes "Saytdan yuklab olinadigan kompyuter ilovasi" --latest=false
+          gh release edit desktop-latest --title "AnimeUZ Windows ${{ steps.ver.outputs.name }}"
+          gh release upload desktop-latest build/installer/AnimeUZ-Setup.exe --clobber

@@ -2626,6 +2626,40 @@ async def api_admin_import_anime_edit(request):
             shutil.rmtree(temp_dir, ignore_errors=True)
 
 
+_APP_LINK_KEYS = {"play": "store_play_ready", "msstore": "store_ms_ready"}
+
+
+async def _read_app_links(db) -> dict:
+    await db.execute("CREATE TABLE IF NOT EXISTS bot_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    rows = await (await db.execute(
+        f"SELECT key, value FROM bot_settings WHERE key IN ({','.join('?' * len(_APP_LINK_KEYS))})",
+        tuple(_APP_LINK_KEYS.values()))).fetchall()
+    found = {k: v for k, v in rows}
+    return {name: found.get(key) == "1" for name, key in _APP_LINK_KEYS.items()}
+
+
+async def api_app_links(request):
+    """Sayt yuklab olish bo'limi: Play Market / Microsoft Store tayyormi (aks holda "Tez kunda")."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        return web.json_response({"ok": True, **await _read_app_links(db)})
+
+
+async def api_admin_app_links(request):
+    if not _admin_authorized(request):
+        return _admin_denied()
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _read_app_links(db)  # jadval borligini kafolatlaydi
+        for name, key in _APP_LINK_KEYS.items():
+            if isinstance(body.get(name), bool):
+                await db.execute("INSERT OR REPLACE INTO bot_settings (key, value) VALUES (?, ?)", (key, "1" if body[name] else "0"))
+        await db.commit()
+        return web.json_response({"ok": True, **await _read_app_links(db)})
+
+
 async def api_admin_delete_anime_edit(request):
     if not _admin_authorized(request):
         return _admin_denied()
@@ -4340,6 +4374,8 @@ def create_app():
     app.router.add_delete("/api/admin/animes/{anime_id}", api_admin_delete_anime)
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_get("/api/anime-edits", api_anime_edits)
+    app.router.add_get("/api/app-links", api_app_links)
+    app.router.add_post("/api/admin/app-links", api_admin_app_links)
     app.router.add_get("/api/anime-edits/video/{key:.+}", api_anime_edit_video)
     app.router.add_get("/api/admin/anime-edits", api_admin_anime_edits)
     app.router.add_post("/api/admin/anime-edits/import", api_admin_import_anime_edit)

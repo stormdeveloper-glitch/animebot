@@ -4626,6 +4626,12 @@
     transform: translateY(1px);
   }
 
+  /* Do'kon hali chiqmagan: "Tez kunda" (admin paneldan yoqiladi) */
+  .hero-tg-btn.soon { opacity: .6; cursor: default; }
+  .hero-tg-btn.soon:hover, .hero-tg-btn.soon:active { transform: none; }
+  .hero-tg-btn .soon-badge { font-size: .5rem; padding: 2px 6px; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+  .hero-tg-btn:not(.soon) .soon-badge { display: none; }
+
   /* ── Qidiruv + filtrlar ── */
   .search-wrap,
   .gl-search-wrap,
@@ -6868,8 +6874,38 @@
                 <path d="m7 10 5 5 5-5" />
                 <path d="M5 21h14" />
               </svg>
-              Ilovani yuklash
+              Android
             </a>
+            <a class="hero-tg-btn download"
+              href="https://github.com/stormdeveloper-glitch/animebot/releases/download/desktop-latest/AnimeUZ-Setup.exe"
+              target="_blank" rel="noopener" download>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M5 21h14" />
+              </svg>
+              Windows
+            </a>
+            <!-- Do'kon havolalari tayyor; holatni admin panel boshqaradi (/api/app-links) -->
+            <a class="hero-tg-btn download soon" id="storePlayBtn" aria-disabled="true"
+              data-href="https://play.google.com/store/apps/details?id=uz.animeofficial.app" target="_blank" rel="noopener">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2.5v19l16-9.5z" /></svg>
+              Google Play <span class="soon-badge">Tez kunda</span>
+            </a>
+            <a class="hero-tg-btn download soon" id="storeMsBtn" aria-disabled="true"
+              data-href="ms-windows-store://pdp/?PFN=StormDeveloper.AnimeUZ_vj0kb132xdt6r" rel="noopener">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z" /></svg>
+              Microsoft Store <span class="soon-badge">Tez kunda</span>
+            </a>
+            <script>
+              fetch('/api/app-links').then(r => r.json()).then(d => {
+                for (const [id, ready] of [['storePlayBtn', d.play], ['storeMsBtn', d.msstore]]) {
+                  const a = document.getElementById(id);
+                  if (a && ready) { a.href = a.dataset.href; a.classList.remove('soon'); a.removeAttribute('aria-disabled'); }
+                }
+              }).catch(() => {});
+            </script>
             <a class="hero-tg-btn" id="heroTgBtn" href="https://t.me/anime_uz_official_bot" target="_blank"
               rel="noopener">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
