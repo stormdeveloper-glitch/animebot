@@ -40,6 +40,8 @@ jobs:
 
       # Inno Setup windows-latest runner'da oldindan o'rnatilgan
       - name: O'rnatuvchini yig'ish
+        env:
+          MSYS_NO_PATHCONV: "1" # aks holda Git Bash "/DAppVersion=..." ni yo'lga aylantiradi
         run: '"/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.name }}" installer.iss'
 
       - uses: actions/upload-artifact@v4
