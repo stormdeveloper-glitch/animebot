@@ -1440,6 +1440,12 @@ async def ads_txt(request):
     return web.Response(text=line + chr(10), content_type="text/plain")
 
 
+async def assetlinks(request):
+    """Android App Links: Play Console bergan /.well-known/assetlinks.json (uz.animeofficial.app)."""
+    return web.FileResponse(os.path.join(WEBAPP_DIR, ".well-known", "assetlinks.json"),
+                            headers={"Content-Type": "application/json"})
+
+
 async def index(request, meta: dict | None = None):
     html_path = os.path.join(WEBAPP_DIR, "index.html")
     with open(html_path, "r", encoding="utf-8") as f:
@@ -4267,6 +4273,7 @@ def create_app():
     )
     app.router.add_get("/", index)
     app.router.add_get("/ads.txt", ads_txt)
+    app.router.add_get("/.well-known/assetlinks.json", assetlinks)
     app.router.add_get("/ai", ai)
     app.router.add_static("/Ai", os.path.join(WEBAPP_DIR, "Ai"))
     app.router.add_get("/admin", serve_admin)

@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uz.animeofficial.app",
+      "sha256_cert_fingerprints": [
+        "6B:74:DD:44:20:50:CF:69:1D:B5:9E:5F:C1:56:9C:34:91:D8:3F:2C:E3:27:C0:FA:10:14:E6:9E:76:CD:6D:2B",
+        "2E:EF:6A:63:B0:F7:07:2C:1C:EA:48:DE:51:36:E4:13:C7:37:EE:78:C6:0B:3B:D2:93:3B:FE:B1:C5:75:29:B3",
+        "AB:92:3D:A4:A0:A9:E0:2C:6C:D7:F9:0B:1E:B6:4C:C8:23:9A:DB:77:BD:B8:1D:6B:8A:EC:9E:1C:F9:66:12:D8"
+      ]
+    }
+  }
+]
