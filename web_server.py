@@ -705,12 +705,14 @@ INSTAGRAM_API_BASE = f"https://graph.instagram.com/{INSTAGRAM_API_VERSION}"
 
 async def resolve_file_id(file_id: str) -> dict:
     """file_id dan URL va turini aniqlaydi."""
-    if file_id in _media_cache:
-        return _media_cache[file_id]
+    hit = _media_cache.get(file_id)
+    # Bot API fayl havolasi ~1 soat amal qiladi — eskirganini qayta so'raymiz (aks holda video 404 beradi)
+    if hit and not (hit.get("url") and time.time() - hit.get("_ts", 0) > 3000):
+        return hit
 
     try:
         tg_url = f"https://api.telegram.org/bot{BOT_TOKEN}/getFile?file_id={file_id}"
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
             async with session.get(tg_url) as resp:
                 data = await resp.json()
                 if data.get("ok"):
@@ -725,7 +727,7 @@ async def resolve_file_id(file_id: str) -> dict:
                         media_type = "video"
                     else:
                         media_type = "photo"
-                    result = {"url": url, "type": media_type}
+                    result = {"url": url, "type": media_type, "_ts": time.time()}
                     _media_cache[file_id] = result
                     return result
                 else:
@@ -1202,9 +1204,16 @@ async def api_episodes(request):
     if not rows:
         return web.json_response({"episodes": [], "total": 0})
 
+    # Ketma-ket getFile 25+ qismda 25 soniyadan oshib 504 berardi — parallel (Telegram limitiga 8 tadan)
+    sem = asyncio.Semaphore(8)
+
+    async def resolve(fid):
+        async with sem:
+            return await resolve_file_id(fid)
+
+    infos = await asyncio.gather(*(resolve(r[2]) for r in rows))
     episodes = []
-    for r in rows:
-        info = await resolve_file_id(r[2])
+    for r, info in zip(rows, infos):
         episodes.append({
             "data_id": r[0],
             "qism": r[1],
