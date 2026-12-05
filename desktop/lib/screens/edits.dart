@@ -104,10 +104,17 @@ class _EditPlayer extends StatefulWidget {
 }
 
 class _EditPlayerState extends State<_EditPlayer> {
-  late final _player = Player()
-    ..setPlaylistMode(PlaylistMode.single)
-    ..open(Media(widget.edit.videoUrl));
-  late final _video = VideoController(_player);
+  final _player = Player()..setPlaylistMode(PlaylistMode.single);
+  // player.dart bilan bir xil: GPU chiqishi (dxva2-egl) ba'zi kompyuterlarda ~10 s kechikadi yoki osiladi
+  late final _video = VideoController(_player,
+      configuration: const VideoControllerConfiguration(enableHardwareAcceleration: false, hwdec: 'auto-copy'));
+
+  @override
+  void initState() {
+    super.initState();
+    _video; // controller avval ulanadi, keyin ochiladi — vo qayta sozlanmaydi
+    _player.open(Media(widget.edit.videoUrl));
+  }
 
   @override
   void dispose() {

@@ -34,6 +34,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<Episode> _episodes = const [];
   String? _path, _error;
   double _speed = 1.0;
+  bool _direct = false; // shu qism uchun keshsiz oqimga o'tildimi
   Timer? _saver;
   StreamSubscription<Duration>? _seekOnce;
   StreamSubscription<bool>? _completed;
@@ -46,6 +47,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     _player.stream.error.listen((e) {
+      // Lokal proxy yiqilsa (disk to'la, yozib bo'lmadi va h.k.) — keshsiz to'g'ridan-to'g'ri serverdan ochamiz
+      final direct = Api.publicStreams[_ep.dataId];
+      if (!_direct && direct != null && _path != null && _path!.startsWith('http://127.0.0.1')) {
+        _direct = true;
+        final at = _player.state.position;
+        _player.open(Media(direct)).then((_) {
+          if (at > Duration.zero) _player.seek(at);
+          _player.setRate(_speed);
+        });
+        return;
+      }
       if (mounted) setState(() => _error = 'Videoni ochib bo\'lmadi: $e');
     });
     _completed = _player.stream.completed.where((c) => c).listen((_) {
@@ -76,6 +88,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _ep = e;
       _path = null;
       _error = null;
+      _direct = false;
     });
     Store.rememberEpisode(widget.anime, e.dataId, e.qism); // Yuklanganlar ro'yxati uchun
     try {

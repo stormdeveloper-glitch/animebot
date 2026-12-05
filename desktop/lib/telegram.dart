@@ -154,7 +154,16 @@ class _Download {
       var pos = start;
       while (pos <= end) {
         if (pos >= have) {
-          if (_ended) throw StateError('yuklash to\'xtadi');
+          if (_ended) {
+            // yuklash uzildi (disk to'la, tarmoq) — qolganini keshsiz to'g'ridan-to'g'ri serverdan beramiz
+            final c = http.Client();
+            try {
+              await res.addStream((await Telegram._fetch(c, dataId, 'bytes=$pos-$end')).stream);
+            } finally {
+              c.close();
+            }
+            return;
+          }
           await _progress.stream.first;
           continue;
         }

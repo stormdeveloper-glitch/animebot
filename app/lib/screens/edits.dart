@@ -104,10 +104,15 @@ class _EditPlayer extends StatefulWidget {
 }
 
 class _EditPlayerState extends State<_EditPlayer> {
-  late final _player = Player()
-    ..setPlaylistMode(PlaylistMode.single)
-    ..open(Media(widget.edit.videoUrl));
+  final _player = Player()..setPlaylistMode(PlaylistMode.single);
   late final _video = VideoController(_player);
+
+  @override
+  void initState() {
+    super.initState();
+    _video; // controller avval ulanadi, keyin ochiladi — vo qayta sozlanmaydi
+    _player.open(Media(widget.edit.videoUrl));
+  }
 
   @override
   void dispose() {
