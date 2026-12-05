@@ -2495,15 +2495,36 @@ def _download_instagram_edit(source_url: str) -> tuple[dict, Path, Path]:
         raise
 
 
-def _upload_edit_to_bucket(file_path: Path, key: str) -> str:
+def _bucket_client():
     import boto3
     from botocore.config import Config
-    client = boto3.client(
+    return boto3.client(
         "s3", endpoint_url=RAILWAY_BUCKET_ENDPOINT, region_name=RAILWAY_BUCKET_REGION,
         aws_access_key_id=RAILWAY_BUCKET_ACCESS_KEY_ID,
         aws_secret_access_key=RAILWAY_BUCKET_SECRET_ACCESS_KEY,
         config=Config(signature_version="s3v4"),
     )
+
+
+def _edit_play_url(url: str) -> str:
+    """Railway bucket yopiq (403) — to'g'ridan-to'g'ri bucket havolasini server orqali imzolangan havolaga aylantiradi."""
+    prefix = f"{RAILWAY_BUCKET_ENDPOINT.rstrip('/')}/{RAILWAY_BUCKET_NAME}/"
+    if RAILWAY_BUCKET_ENDPOINT and RAILWAY_BUCKET_NAME and url.startswith(prefix):
+        return "/api/anime-edits/video/" + url[len(prefix):]
+    return url
+
+
+async def api_anime_edit_video(request):
+    key = request.match_info["key"]
+    if not key.startswith("anime-edits/") or ".." in key or not _bucket_is_configured():
+        raise web.HTTPNotFound()
+    signed = _bucket_client().generate_presigned_url(
+        "get_object", Params={"Bucket": RAILWAY_BUCKET_NAME, "Key": key}, ExpiresIn=6 * 3600)
+    raise web.HTTPFound(signed, headers={"Cache-Control": "private, max-age=3000"})
+
+
+def _upload_edit_to_bucket(file_path: Path, key: str) -> str:
+    client = _bucket_client()
     content_type = "video/mp4" if file_path.suffix.lower() == ".mp4" else "video/webm"
     client.upload_file(str(file_path), RAILWAY_BUCKET_NAME, key, ExtraArgs={"ContentType": content_type})
     return f"{RAILWAY_BUCKET_PUBLIC_URL}/{key}"
@@ -2530,6 +2551,7 @@ async def api_anime_edits(request):
                 tags = await (await db.execute("SELECT tag FROM anime_edit_tags WHERE edit_id=? ORDER BY tag", (row["id"],))).fetchall()
                 item = dict(row)
                 item["tags"] = [tag[0] for tag in tags]
+                item["video_url"] = _edit_play_url(item.get("video_url") or "")
                 items.append(item)
         return web.json_response({"ok": True, "edits": items, "total": len(items)})
     except Exception:
@@ -2585,7 +2607,7 @@ async def api_admin_import_anime_edit(request):
             edit_id = cur.lastrowid
             await db.executemany("INSERT OR IGNORE INTO anime_edit_tags (edit_id, tag) VALUES (?, ?)", [(edit_id, tag) for tag in tags])
             await db.commit()
-        return web.json_response({"ok": True, "id": edit_id, "video_url": video_url, "tags": tags, "title": title})
+        return web.json_response({"ok": True, "id": edit_id, "video_url": _edit_play_url(video_url), "tags": tags, "title": title})
     except ValueError as exc:
         return web.json_response({"ok": False, "error": str(exc)}, status=400)
     except Exception as exc:
@@ -4310,6 +4332,7 @@ def create_app():
     app.router.add_delete("/api/admin/animes/{anime_id}", api_admin_delete_anime)
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_get("/api/anime-edits", api_anime_edits)
+    app.router.add_get("/api/anime-edits/video/{key:.+}", api_anime_edit_video)
     app.router.add_get("/api/admin/anime-edits", api_admin_anime_edits)
     app.router.add_post("/api/admin/anime-edits/import", api_admin_import_anime_edit)
     app.router.add_delete("/api/admin/anime-edits/{edit_id}", api_admin_delete_anime_edit)
