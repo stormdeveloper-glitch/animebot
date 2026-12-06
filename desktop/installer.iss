@@ -27,7 +27,7 @@ UninstallDisplayIcon={app}\AnimeUZ.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+CloseApplications=force
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -46,3 +46,14 @@ Name: "{autodesktop}\AnimeUZ"; Filename: "{app}\AnimeUZ.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\AnimeUZ.exe"; Description: "{cm:LaunchProgram,AnimeUZ}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Ochiq (yoki trayda qolgan) AnimeUZ fayllarni band qiladi: "MoveFile failed; code 5". O'rnatishdan oldin yopiladi.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM AnimeUZ.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Sleep(800);
+  Result := '';
+end;
