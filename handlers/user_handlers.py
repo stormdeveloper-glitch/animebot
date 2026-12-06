@@ -409,6 +409,22 @@ async def command_start_handler(message: Message, state: FSMContext, bot: Bot):
         await message.answer(MAINTENANCE_MSG, parse_mode="HTML")
         return
 
+    # Ilovaga kirish (app_accounts): obuna talab qilinmaydi — faqat tasdiqlash so'raladi
+    start_args = (message.text or "").split(maxsplit=1)
+    if len(start_args) > 1 and start_args[1].startswith("applogin_"):
+        code = start_args[1][len("applogin_"):][:64]
+        await message.answer(
+            "🔐 <b>AnimeUZ ilovasiga kirish</b>\n\n"
+            "Ilova shu Telegram akkaunti bilan kirmoqchi. Saqlanganlar va ko'rish tarixi ilova bilan sinxron bo'ladi.\n\n"
+            "Agar bu so'rovni siz yubormagan bo'lsangiz, <b>Rad etish</b> ni bosing.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"applogin_ok={code}"),
+                InlineKeyboardButton(text="❌ Rad etish", callback_data=f"applogin_no={code}"),
+            ]]),
+            parse_mode="HTML",
+        )
+        return
+
     if not await check_subscription(user_id, bot):
         keyboard = await get_subscription_keyboard(user_id, bot)
         await message.answer(
@@ -2274,6 +2290,27 @@ async def close_callback(callback: CallbackQuery):
 
 
 # ─── VIP Xaridi ──────────────────────────────────────────────────────────────
+
+@router.callback_query(F.data.startswith("applogin_ok=") | F.data.startswith("applogin_no="))
+async def app_login_callback(callback: CallbackQuery):
+    """Ilovaga Telegram bilan kirishni tasdiqlash/rad etish (app_accounts)."""
+    import app_accounts
+    action, code = callback.data.split("=", 1)
+    user = callback.from_user
+    async with aiosqlite.connect(DB_PATH) as db:
+        if action == "applogin_ok":
+            ok, msg = await app_accounts.approve_login(
+                db, code, "telegram", user.id, user.full_name or "", "", "")
+        else:
+            await app_accounts.reject_login(db, code)
+            ok, msg = False, "Kirish rad etildi."
+    text = "✅ Ilovaga kirildi. Endi ilovaga qaytishingiz mumkin." if ok else f"❌ {msg}"
+    try:
+        await callback.message.edit_text(text)
+    except Exception:
+        pass
+    await callback.answer()
+
 
 @router.callback_query(F.data.startswith("web_link_ok="))
 async def web_link_approve_callback(callback: CallbackQuery):

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'account.dart';
 import 'screens/ai_chat.dart';
 import 'screens/catalog.dart';
 import 'screens/edits.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await loadThemeMode().catchError((_) {});
+  await Account.init().catchError((_) {}); // akkaunt sinxroni (sevimlilar, tarix)
   runApp(const AnimeApp());
 }
 

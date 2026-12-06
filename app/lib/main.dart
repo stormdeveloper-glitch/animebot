@@ -8,6 +8,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'ad_banner.dart';
 import 'push.dart';
+import 'account.dart';
 import 'screens/ai_chat.dart';
 import 'screens/catalog.dart';
 import 'screens/edits.dart';
@@ -44,6 +45,7 @@ Future<void> main() async {
     initError = '$e';
   }
   await loadThemeMode().catchError((_) {});
+  await Account.init().catchError((_) {}); // akkaunt sinxroni (sevimlilar, tarix)
   runApp(AnimeApp(initError: initError));
   unawaited(adsAllowed); // rozilik + MobileAds init; kutmaymiz: ilova ochilishini sekinlashtirmasin
   if (initError == null) unawaited(Push.init().catchError((_) {}));

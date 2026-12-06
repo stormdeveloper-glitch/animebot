@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../account.dart';
 import '../api.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -41,6 +42,8 @@ class MoreScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+          const _AccountCard(),
+          const SizedBox(height: 12),
           const _BotCard(),
           const SizedBox(height: 8),
           for (var i = 0; i < items.length; i++)
@@ -72,6 +75,162 @@ class MoreScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// ── Akkaunt: Telegram / Google bilan kirish va sinxron ──
+class _AccountCard extends StatelessWidget {
+  const _AccountCard();
+
+  static Future<void> _login(BuildContext context, String method) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var cancelled = false;
+    final nav = Navigator.of(context);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        content: Row(children: [
+          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+          const SizedBox(width: 16),
+          Expanded(
+              child: Text(method == 'telegram'
+                  ? "Telegram botda «Tasdiqlash» tugmasini bosing..."
+                  : "Brauzerda Google akkauntingizni tanlang...")),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () {
+                cancelled = true;
+                nav.pop();
+              },
+              child: const Text('Bekor qilish')),
+        ],
+      ),
+    );
+    try {
+      await Account.login(method, cancelled: () => cancelled);
+      if (cancelled) return;
+      nav.pop();
+      messenger.showSnackBar(const SnackBar(content: Text('Akkauntga kirildi, ma\'lumotlar sinxronlandi')));
+    } catch (e) {
+      if (cancelled) return;
+      nav.pop();
+      messenger.showSnackBar(SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  static Future<void> _run(BuildContext context, Future<void> Function() f, String done) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await f();
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  static Future<void> _delete(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text("Akkauntni o'chirish"),
+        content: const Text(
+            "Akkaunt va serverdagi sinxron ma'lumotlar butunlay o'chiriladi. Bu qurilmadagi tarix va sevimlilar qoladi."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Bekor qilish')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text("O'chirish", style: TextStyle(color: accent2))),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await _run(context, Account.deleteAccount, "Akkaunt o'chirildi");
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: Account.info,
+        builder: (context, a, _) {
+          final box = BoxDecoration(color: card, borderRadius: BorderRadius.circular(24));
+          if (a == null) {
+            return Container(
+              padding: const EdgeInsets.all(18),
+              decoration: box,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Akkauntga kirish', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text("Sevimlilar va ko'rish tarixi barcha qurilmalaringizda bir xil bo'ladi",
+                    style: TextStyle(color: muted, fontSize: 12.5)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                        onPressed: () => _login(context, 'telegram'),
+                        icon: const Icon(Icons.telegram),
+                        label: const Text('Telegram')),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                        onPressed: () => _login(context, 'google'),
+                        icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
+                        label: const Text('Google')),
+                  ),
+                ]),
+              ]),
+            );
+          }
+          final name = '${a['name'] ?? ''}'.isEmpty ? 'AnimeUZ foydalanuvchisi' : '${a['name']}';
+          final photo = '${a['photo'] ?? ''}';
+          return Container(
+            padding: const EdgeInsets.all(18),
+            decoration: box,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: card2,
+                  foregroundImage: photo.startsWith('http') ? NetworkImage(photo) : null,
+                  child: Text(name[0].toUpperCase()),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    Text([if (a['telegram'] == true) 'Telegram', if (a['google'] == true) 'Google'].join(' · '),
+                        style: TextStyle(color: muted, fontSize: 12.5)),
+                  ]),
+                ),
+                PopupMenuButton<String>(
+                  onSelected: (v) => v == 'logout'
+                      ? _run(context, Account.logout, 'Akkauntdan chiqildi')
+                      : _delete(context),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'logout', child: Text('Chiqish')),
+                    PopupMenuItem(value: 'delete', child: Text("Akkauntni o'chirish")),
+                  ],
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                ActionChip(
+                  avatar: const Icon(Icons.sync_rounded, size: 18),
+                  label: const Text('Sinxronlash'),
+                  onPressed: () => _run(context, Account.sync, 'Sinxronlandi'),
+                ),
+                if (a['telegram'] != true)
+                  ActionChip(
+                      avatar: const Icon(Icons.telegram, size: 18),
+                      label: const Text("Telegram'ni ulash"),
+                      onPressed: () => _login(context, 'telegram')),
+                if (a['google'] != true)
+                  ActionChip(
+                      avatar: const Icon(Icons.g_mobiledata_rounded, size: 20),
+                      label: const Text("Google'ni ulash"),
+                      onPressed: () => _login(context, 'google')),
+              ]),
+            ]),
+          );
+        },
+      );
 }
 
 class _BotCard extends StatelessWidget {

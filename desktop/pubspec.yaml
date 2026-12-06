@@ -1,7 +1,7 @@
 name: app
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.5+6
+version: 1.0.6+7
 
 environment:
   sdk: ^3.14.0
@@ -47,7 +47,7 @@ msix_config:
   publisher_display_name: StormDeveloper
   identity_name: StormDeveloper.AnimeUZ
   publisher: CN=D00457EA-EA47-4A26-8BCC-3D2E2827F292
-  msix_version: 1.0.5.0
+  msix_version: 1.0.6.0
   logo_path: windows/runner/resources/store_logo.png
   capabilities: internetClient
   languages: uz-latn, ru, en-us

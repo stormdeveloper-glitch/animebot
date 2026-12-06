@@ -255,6 +255,9 @@
       const params = new URLSearchParams(window.location.search);
       const code = params.get('code');
       const error = params.get('error');
+      // Ilovadan kelgan kirish (state = "app:<kod>"): tasdiqlangach ilovaga qaytish kerak
+      const state = params.get('state') || '';
+      const appCode = state.startsWith('app:') ? state.slice(4) : '';
 
       function showError(msg) {
         document.getElementById('loadingState').style.display = 'none';
@@ -271,6 +274,11 @@
           const av = document.getElementById('userAvatar');
           av.src = user.picture;
           av.style.display = 'block';
+        }
+        if (appCode) {
+          document.getElementById('statusText') && (document.getElementById('statusText').textContent = '');
+          ws.insertAdjacentHTML('beforeend', '<p style="margin-top:8px">✅ AnimeUZ ilovasiga kirildi. Endi ilovaga qaytishingiz mumkin.</p>');
+          return;
         }
         setTimeout(() => { window.location.href = '/'; }, 1500);
       }
@@ -293,6 +301,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             code,
+            app_code: appCode,
             redirect_uri: window.location.origin + '/callback'
           })
         });

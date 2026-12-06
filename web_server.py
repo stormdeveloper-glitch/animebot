@@ -2660,6 +2660,103 @@ async def api_admin_app_links(request):
         return web.json_response({"ok": True, **await _read_app_links(db)})
 
 
+# ═══ Ilova akkauntlari (Telegram / Google) va sinxron — mantiq app_accounts.py da ═══
+
+def _app_login_urls(request, code: str) -> dict:
+    bot = (BOT_USERNAME or "anime_uz_official_bot").lstrip("@")
+    return {
+        "telegram_url": f"https://t.me/{bot}?start=applogin_{code}",
+        "google_url": f"{_public_origin(request)}/app-login/google?code={code}",
+    }
+
+
+async def api_account_login_start(request):
+    """Ilova kirishni boshlaydi. Bearer token bilan chaqirilsa — mavjud akkauntga ikkinchi usul ulanadi."""
+    import app_accounts
+    if not _check_rate_limit(request, "account_login", 30, 3600):
+        return web.json_response({"ok": False, "error": "Juda ko'p urinish"}, status=429)
+    async with aiosqlite.connect(DB_PATH) as db:
+        account_id = await app_accounts.account_by_token(db, _bearer_token(request))
+        code = await app_accounts.create_login(db, account_id)
+    return web.json_response({"ok": True, "code": code, "expires_in": app_accounts.LOGIN_TTL, **_app_login_urls(request, code)})
+
+
+async def api_account_login_status(request):
+    import app_accounts
+    code = (request.rel_url.query.get("code") or "").strip()[:64]
+    if not code:
+        return web.json_response({"ok": False, "error": "code kerak"}, status=400)
+    async with aiosqlite.connect(DB_PATH) as db:
+        return web.json_response({"ok": True, **await app_accounts.login_status(db, code)})
+
+
+async def app_login_google(request):
+    """Brauzerda ochiladi: Google kirishiga yo'naltiradi, state orqali ilova so'rovi callback'ga yetadi."""
+    import app_accounts
+    code = (request.rel_url.query.get("code") or "").strip()[:64]
+    async with aiosqlite.connect(DB_PATH) as db:
+        ok = code and await app_accounts.pending_login(db, code)
+    if not ok or not GOOGLE_CLIENT_ID:
+        return web.Response(text="Kirish havolasi eskirgan. Ilovada qaytadan urinib ko'ring.", status=400)
+    redirect_uri = GOOGLE_REDIRECT_URI or f"{_public_origin(request)}/callback"
+    raise web.HTTPFound("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+        "response_type": "code", "client_id": GOOGLE_CLIENT_ID, "redirect_uri": redirect_uri,
+        "scope": "openid profile email", "state": f"app:{code}", "prompt": "select_account",
+    }))
+
+
+async def _account_or_401(db, request):
+    import app_accounts
+    return await app_accounts.account_by_token(db, _bearer_token(request))
+
+
+async def api_account_me(request):
+    import app_accounts
+    async with aiosqlite.connect(DB_PATH) as db:
+        account_id = await _account_or_401(db, request)
+        if not account_id:
+            return web.json_response({"ok": False, "error": "Kirish talab qilinadi"}, status=401)
+        return web.json_response({"ok": True, "account": await app_accounts.account_info(db, account_id)})
+
+
+async def api_account_sync(request):
+    """POST {fav:[{id,t,on,a}], hist:[WatchEntry]} → birlashtirilgan holat (javob gzip bilan siqiladi)."""
+    import app_accounts
+    if request.content_length and request.content_length > 2 * 1024 * 1024:
+        return web.json_response({"ok": False, "error": "Ma'lumot juda katta"}, status=413)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "JSON noto'g'ri"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "JSON noto'g'ri"}, status=400)
+    async with aiosqlite.connect(DB_PATH) as db:
+        account_id = await _account_or_401(db, request)
+        if not account_id:
+            return web.json_response({"ok": False, "error": "Kirish talab qilinadi"}, status=401)
+        merged = await app_accounts.sync(db, account_id, body)
+    resp = web.json_response({"ok": True, **merged})
+    resp.enable_compression()
+    return resp
+
+
+async def api_account_logout(request):
+    import app_accounts
+    async with aiosqlite.connect(DB_PATH) as db:
+        await app_accounts.logout(db, _bearer_token(request))
+    return web.json_response({"ok": True})
+
+
+async def api_account_delete(request):
+    import app_accounts
+    async with aiosqlite.connect(DB_PATH) as db:
+        account_id = await _account_or_401(db, request)
+        if not account_id:
+            return web.json_response({"ok": False, "error": "Kirish talab qilinadi"}, status=401)
+        await app_accounts.delete_account(db, account_id)
+    return web.json_response({"ok": True})
+
+
 async def api_admin_delete_anime_edit(request):
     if not _admin_authorized(request):
         return _admin_denied()
@@ -3805,7 +3902,8 @@ async def api_anilist_status(request: web.Request) -> web.Response:
 
 async def serve_callback(request):
     """callback.html ni qaytaradi."""
-    if request.rel_url.query.get("code") and request.rel_url.query.get("state"):
+    state = request.rel_url.query.get("state") or ""
+    if request.rel_url.query.get("code") and state and not state.startswith("app:"):
         return await callback_anilist(request)
     path = os.path.join(WEBAPP_DIR, "callback.html")
     with open(path, "r", encoding="utf-8") as f:
@@ -3887,10 +3985,21 @@ async def api_auth_google(request):
             "created_ts": time.time(),
         }
 
+        app_code = str(body.get("app_code") or "").strip()[:64]
+        if app_code and user_info.get("id"):
+            import app_accounts
+            async with aiosqlite.connect(DB_PATH) as db:
+                ok, msg = await app_accounts.approve_login(
+                    db, app_code, "google", str(user_info["id"]), user_info.get("name", ""),
+                    user_info.get("email", ""), user_info.get("picture", ""))
+            if not ok:
+                return web.json_response({"ok": False, "error": msg}, status=400)
+
         return web.json_response({
             "ok":    True,
             "token": session_token,
             "user":  _sessions[session_token],
+            "app_login": bool(app_code),
         })
 
     except Exception:
@@ -4375,6 +4484,13 @@ def create_app():
     app.router.add_get("/api/admin/users", api_admin_users)
     app.router.add_get("/api/anime-edits", api_anime_edits)
     app.router.add_get("/api/app-links", api_app_links)
+    app.router.add_post("/api/account/login/start", api_account_login_start)
+    app.router.add_get("/api/account/login/status", api_account_login_status)
+    app.router.add_get("/app-login/google", app_login_google)
+    app.router.add_get("/api/account/me", api_account_me)
+    app.router.add_post("/api/account/sync", api_account_sync)
+    app.router.add_post("/api/account/logout", api_account_logout)
+    app.router.add_delete("/api/account", api_account_delete)
     app.router.add_post("/api/admin/app-links", api_admin_app_links)
     app.router.add_get("/api/anime-edits/video/{key:.+}", api_anime_edit_video)
     app.router.add_get("/api/admin/anime-edits", api_admin_anime_edits)

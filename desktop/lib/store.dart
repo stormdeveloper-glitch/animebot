@@ -40,7 +40,46 @@ class Store {
       list.insert(0, anime);
     }
     await (await _prefs).setString('favorites', jsonEncode([for (final a in list) a.raw]));
+    // Sinxron uchun: qachon qo'shilgan/olib tashlangani (boshqa qurilmadagi o'zgarish bilan solishtiriladi)
+    await (await _prefs).setString('fav_times', jsonEncode({...await _favTimes(), '${anime.id}': _now()}));
+    onChanged?.call();
     return !had;
+  }
+
+  // ── Akkaunt sinxroni (account.dart) ──
+  /// Sevimli yoki tarix o'zgarganda chaqiriladi (Account.syncSoon).
+  static void Function()? onChanged;
+  static int _now() => DateTime.now().millisecondsSinceEpoch;
+
+  static Future<Map<String, dynamic>> _favTimes() async =>
+      jsonDecode((await _prefs).getString('fav_times') ?? '{}') as Map<String, dynamic>;
+
+  /// Serverga yuboriladigan holat: sevimlilar (o'chirilganlari ham, vaqti bilan) va tarix.
+  static Future<Map<String, dynamic>> syncPayload() async {
+    final favs = await favorites();
+    final times = await _favTimes();
+    final onIds = {for (final a in favs) '${a.id}'};
+    return {
+      'fav': [
+        // eski versiyada qo'shilgan (vaqtsiz) sevimlilar t=1: boshqa qurilmadagi har qanday o'zgarish ustun
+        for (final a in favs) {'id': a.id, 't': times['${a.id}'] ?? 1, 'on': true, 'a': a.raw},
+        for (final e in times.entries)
+          if (!onIds.contains(e.key)) {'id': int.parse(e.key), 't': e.value, 'on': false},
+      ],
+      'hist': [for (final e in await history()) e.toJson()],
+    };
+  }
+
+  /// Server birlashtirgan holatni lokal saqlashga yozadi.
+  static Future<void> applySync(Map<String, dynamic> merged) async {
+    final p = await _prefs;
+    final fav = (merged['fav'] as Map<String, dynamic>? ?? {}).entries.toList()
+      ..sort((a, b) => (b.value['t'] as int).compareTo(a.value['t'] as int));
+    await p.setString('favorites', jsonEncode([for (final e in fav) if (e.value['on'] == true && e.value['a'] != null) e.value['a']]));
+    await p.setString('fav_times', jsonEncode({for (final e in fav) e.key: e.value['t']}));
+    final hist = (merged['hist'] as Map<String, dynamic>? ?? {}).values.toList()
+      ..sort((a, b) => (b['ts'] as int).compareTo(a['ts'] as int));
+    await p.setString('history', jsonEncode(hist.take(50).toList()));
   }
 
   // ── Ko'rish tarixi ──
@@ -62,6 +101,7 @@ class Store {
     final list = (await history())..removeWhere((e) => e.anime.id == anime.id);
     list.insert(0, WatchEntry(anime, dataId, qism, posMs, DateTime.now().millisecondsSinceEpoch));
     await (await _prefs).setString('history', jsonEncode([for (final e in list.take(50)) e.toJson()]));
+    onChanged?.call();
   }
 
   // ── Yuklangan qismlar ma'lumoti (fayl nomida faqat dataId bor) ──

@@ -50,6 +50,16 @@ jobs:
           path: desktop/build/installer/AnimeUZ-Setup.exe
           retention-days: 30
 
+      # Microsoft Store uchun paket (Partner Center'ga qo'lda yuklanadi; imzoni Store o'zi qo'yadi)
+      - name: Store MSIX yig'ish
+        run: dart run msix:create --store
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnimeUZ-Store-MSIX-${{ steps.ver.outputs.name }}
+          path: desktop/build/windows/x64/runner/Release/AnimeUZ.msix
+          retention-days: 30
+
       - name: desktop-latest relizga yuklash
         env:
           GH_TOKEN: ${{ github.token }}
