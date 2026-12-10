@@ -61,10 +61,13 @@ class Admin {
 
 class Edit {
   final int id;
-  final String title, description, author, videoUrl, thumbUrl;
+  final int? animeId; // admin paneldan bog'langan anime (bo'lmasa null)
+  final String title, description, author, videoUrl, thumbUrl, animeNom;
   final List<String> tags;
   Edit.fromJson(Map<String, dynamic> j)
       : id = j['id'],
+        animeId = j['anime_id'] is int && j['anime_id'] > 0 ? j['anime_id'] : null,
+        animeNom = j['anime_nom'] ?? '',
         title = j['title'] ?? '',
         description = j['description'] ?? '',
         author = j['author'] ?? '',
@@ -72,6 +75,9 @@ class Edit {
         thumbUrl = absUrl(j['thumbnail_url'] ?? ''),
         tags = [for (final t in j['tags'] ?? const []) '$t'];
 }
+
+/// Botda animeni ochadigan havola (bot `/start <id>` ni anime sifatida tushunadi).
+String botAnimeLink(String botUsername, int animeId) => 'https://t.me/$botUsername?start=$animeId';
 
 class GlobalAnime {
   final int id;

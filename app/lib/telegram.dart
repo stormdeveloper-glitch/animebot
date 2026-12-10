@@ -15,7 +15,9 @@ class Telegram {
   static final _active = <int, _Download>{};
   static const _ahead = 4 * 1024 * 1024; // shu masofadan uzoq seek keshsiz to'g'ridan-to'g'ri olinadi
 
-  static Future<File> doneFile(int dataId) async => File('${(await VideoCache.dir()).path}/$dataId.mp4');
+  /// Tayyor fayl: qaysi xotirada bo'lsa o'sha, bo'lmasa ichki xotiradagi manzil.
+  static Future<File> doneFile(int dataId) async =>
+      await VideoCache.find('$dataId.mp4') ?? File('${(await VideoCache.dir()).path}/$dataId.mp4');
 
   /// Player uchun manba: tayyor fayl yo'li yoki lokal proxy URL.
   static Future<String> open(int dataId) async {
@@ -26,7 +28,12 @@ class Telegram {
       _server!.listen(_handle);
     }
     final d = _active[dataId];
-    if (d == null || d._ended) _active[dataId] = _Download(dataId, done)..start(); // xato bo'lsa qayta urinadi
+    if (d == null || d._ended) {
+      // chala yuklash boshqa xotiraga ko'chgan bo'lishi mumkin — o'sha joydan davom etadi
+      final part = await VideoCache.find('$dataId.mp4.part');
+      final target = part == null ? done : File(part.path.substring(0, part.path.length - '.part'.length));
+      _active[dataId] = _Download(dataId, target)..start(); // xato bo'lsa qayta urinadi
+    }
     return 'http://127.0.0.1:${_server!.port}/$dataId';
   }
 
@@ -89,8 +96,9 @@ class Telegram {
 
 class _Download {
   final int dataId;
-  final File done;
-  late final File part = File('${done.path}.part');
+  File done; // xotira to'lsa keyingi xotiraga ko'chadi
+  File get part => File('${done.path}.part');
+  int _moves = 0; // har ko'chishda oshadi — serve() faylni qayta ochadi
   final ready = Completer<void>();
   final _progress = StreamController<void>.broadcast();
   final _http = http.Client();
@@ -101,29 +109,7 @@ class _Download {
 
   Future<void> start() async {
     try {
-      have = await part.exists() ? await part.length() : 0;
-      final res = await Telegram._fetch(_http, dataId, 'bytes=$have-');
-      if (res.statusCode == HttpStatus.forbidden || res.statusCode == HttpStatus.unauthorized ||
-          res.statusCode == HttpStatus.upgradeRequired || res.statusCode >= 500) {
-        throw HttpException('Server: ${res.statusCode}');
-      }
-      final contentRange = res.headers['content-range'];
-      if (contentRange == null) throw const HttpException('Content-Range yo\'q');
-      total = int.parse(contentRange.split('/').last);
-      ready.complete();
-      if (res.statusCode == HttpStatus.partialContent) {
-        final raf = await part.open(mode: FileMode.append);
-        try {
-          await for (final chunk in res.stream) {
-            await raf.writeFrom(chunk);
-            have += chunk.length;
-            _progress.add(null);
-          }
-        } finally {
-          await raf.close();
-        }
-      }
-      if (have == total) await _finish();
+      await _run();
     } catch (e) {
       if (!ready.isCompleted) ready.completeError(e);
     } finally {
@@ -133,9 +119,65 @@ class _Download {
     }
   }
 
+  Future<void> _run() async {
+    try {
+      await _download();
+    } on FileSystemException catch (e) {
+      // xotira to'ldi: chala faylni keyingi xotiraga ko'chirib, o'sha joydan davom etamiz
+      if (!VideoCache.isNoSpace(e) || !await _moveToNextDir()) rethrow;
+      await _run();
+    }
+  }
+
+  /// .part ni keyingi xotiraga ko'chiradi. Keyingisi yo'q yoki u ham sig'masa false.
+  Future<bool> _moveToNextDir() async {
+    final next = VideoCache.nextAfter(await VideoCache.dirs(), done.parent.path);
+    if (next == null) return false;
+    final moved = File('${next.path}/${done.uri.pathSegments.last}');
+    final movedPart = File('${moved.path}.part');
+    try {
+      await part.copy(movedPart.path);
+    } on FileSystemException {
+      await movedPart.delete().catchError((_) => movedPart);
+      return false;
+    }
+    await part.delete().catchError((_) => part); // eski joyni bo'shatish; o'chmasa ham yangisi ishlaydi
+    done = moved;
+    _moves++;
+    return true;
+  }
+
+  Future<void> _download() async {
+    have = await part.exists() ? await part.length() : 0;
+    final res = await Telegram._fetch(_http, dataId, 'bytes=$have-');
+    if (res.statusCode == HttpStatus.forbidden ||
+        res.statusCode == HttpStatus.unauthorized ||
+        res.statusCode == HttpStatus.upgradeRequired ||
+        res.statusCode >= 500) {
+      throw HttpException('Server: ${res.statusCode}');
+    }
+    final contentRange = res.headers['content-range'];
+    if (contentRange == null) throw const HttpException('Content-Range yo\'q');
+    total = int.parse(contentRange.split('/').last);
+    if (!ready.isCompleted) ready.complete();
+    if (res.statusCode == HttpStatus.partialContent) {
+      final raf = await part.open(mode: FileMode.append);
+      try {
+        await for (final chunk in res.stream) {
+          await raf.writeFrom(chunk);
+          have += chunk.length;
+          _progress.add(null);
+        }
+      } finally {
+        await raf.close();
+      }
+    }
+    if (have == total) await _finish();
+  }
+
   // Windows'da serve() .part'ni o'qiyotgan bo'lsa rename rad etiladi — biroz kutib qayta urinamiz
   Future<void> _finish() async {
-    for (var i = 0;; i++) {
+    for (var i = 0; ; i++) {
       try {
         await part.rename(done.path);
         return;
@@ -148,11 +190,20 @@ class _Download {
 
   void stop() => _http.close(); // oqim uziladi, start() finally'ga tushadi
 
+  Future<RandomAccessFile> _openSource() async => (await done.exists() ? done : part).open();
+
   Future<void> serve(HttpResponse res, int start, int end) async {
-    final raf = await (await done.exists() ? done : part).open();
+    var moves = _moves;
+    var raf = await _openSource();
     try {
       var pos = start;
       while (pos <= end) {
+        if (moves != _moves) {
+          // fayl boshqa xotiraga ko'chdi — yangisidan o'qiymiz
+          await raf.close();
+          moves = _moves;
+          raf = await _openSource();
+        }
         if (pos >= have) {
           if (_ended) throw StateError('yuklash to\'xtadi');
           await _progress.stream.first;

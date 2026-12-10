@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:app/telegram.dart';
+import 'package:app/video_cache.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -49,9 +50,16 @@ void main() {
   setUpAll(() async {
     tmp = await Directory.systemTemp.createTemp('vc');
     PackageInfo.setMockInitialValues(
-        appName: 'a', packageName: 'uz.animeofficial.app', version: '1.0.0', buildNumber: '1', buildSignature: '');
+      appName: 'a',
+      packageName: 'uz.animeofficial.app',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'), (_) async => tmp.path);
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => tmp.path,
+    );
   });
 
   test('stream, kesh va qayta ochish', () async {
@@ -74,5 +82,28 @@ void main() {
 
     Telegram.close(7);
     expect(await Telegram.open(7), done.path); // keyingi safar internetsiz
+  });
+
+  test("ikkinchi xotiraga ko'chgan chala yuklash o'sha joyda davom etadi", () async {
+    final internal = await Directory('${tmp.path}/int').create();
+    final sd = await Directory('${tmp.path}/sd').create();
+    VideoCache.debugDirs = () async => [internal, sd];
+    addTearDown(() => VideoCache.debugDirs = null);
+    final api = await fakeApi();
+    addTearDown(() => api.close(force: true));
+
+    // ichki xotira to'lib, 1 MB SD-kartaga ko'chgan holat
+    await File('${sd.path}/8.mp4.part').writeAsBytes(data.sublist(0, 1024 * 1024));
+
+    final url = await Telegram.open(8);
+    expect(await get(url, 'bytes=0-99'), data.sublist(0, 100));
+    final done = File('${sd.path}/8.mp4');
+    for (var i = 0; i < 100 && !await done.exists(); i++) {
+      await Future.delayed(const Duration(milliseconds: 50));
+    }
+    expect(await done.readAsBytes(), data);
+    expect(await File('${internal.path}/8.mp4').exists(), false);
+    expect((await Telegram.doneFile(8)).path, done.path);
+    Telegram.close(8);
   });
 }

@@ -33,7 +33,7 @@ class Push {
     // App Links: ilova yopiq bo'lsa havola boshlang'ich yo'l bo'lib keladi, ochiq bo'lsa observer'ga
     WidgetsBinding.instance.addObserver(_LinkObserver());
     final linked = parseAnimeLink(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
-    if (linked != null) await _openId(linked);
+    if (linked != null) await openId(linked);
     if (await Store.pushEnabled()) await _subscribe();
   }
 
@@ -58,15 +58,19 @@ class Push {
 
   static Future<void> _open(Map<String, dynamic> data) async {
     final id = parseAnimeId(data);
-    if (id != null) await _openId(id);
+    if (id != null) await openId(id);
   }
 
-  static Future<void> _openId(int id) async {
+  /// Anime sahifasini id bo'yicha ochadi. Topilmasa (yoki internet yo'q) false.
+  static Future<bool> openId(int id) async {
     try {
       final anime = (await Api.animes()).where((a) => a.id == id).firstOrNull;
-      if (anime == null) return;
+      if (anime == null) return false;
       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => AnimePage(anime)));
-    } catch (_) {} // internet yo'q: ilova shunchaki bosh sahifada ochiladi
+      return true;
+    } catch (_) {
+      return false; // internet yo'q: ilova shunchaki bosh sahifada ochiladi
+    }
   }
 }
 
@@ -75,7 +79,7 @@ class _LinkObserver with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     final id = parseAnimeLink(routeInformation.uri.toString());
     if (id == null) return false;
-    await Push._openId(id);
+    await Push.openId(id);
     return true;
   }
 }

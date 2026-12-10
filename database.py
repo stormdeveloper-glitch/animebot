@@ -224,6 +224,8 @@ async def _init_postgres():
             );
         """)
         await conn.execute("CREATE INDEX IF NOT EXISTS idx_anime_edit_tags_tag ON anime_edit_tags(tag)")
+        # Edit qaysi animedan — admin paneldan bog'lanadi (bot va ilova havolasi uchun)
+        await conn.execute("ALTER TABLE anime_edits ADD COLUMN IF NOT EXISTS anime_id INTEGER DEFAULT NULL")
 
         # Default texts
         await conn.execute("INSERT INTO bot_texts (key, value) VALUES ('guide', '📚 Foydalanish qo''llanmasi...') ON CONFLICT DO NOTHING")
@@ -512,6 +514,11 @@ async def init_sqlite_db():
             );
         """)
         await db.execute("CREATE INDEX IF NOT EXISTS idx_anime_edit_tags_tag ON anime_edit_tags(tag)")
+        # Edit qaysi animedan — admin paneldan bog'lanadi (bot va ilova havolasi uchun)
+        try:
+            await db.execute("ALTER TABLE anime_edits ADD COLUMN anime_id INTEGER DEFAULT NULL")
+        except Exception:
+            pass  # Ustun allaqachon bor
         # Default sozlamalar
         await db.execute("INSERT OR IGNORE INTO bot_settings (key, value) VALUES ('vip_price', '5000')")
         await db.execute("INSERT OR IGNORE INTO bot_settings (key, value) VALUES ('vip_currency', 'so''m')")

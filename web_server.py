@@ -2552,7 +2552,7 @@ async def api_anime_edits(request):
                 where.append("(LOWER(e.title) LIKE ? OR LOWER(e.description) LIKE ? OR EXISTS (SELECT 1 FROM anime_edit_tags t WHERE t.edit_id=e.id AND t.tag LIKE ?))")
                 params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
             clause = " WHERE " + " AND ".join(where) if where else ""
-            sql = f"SELECT e.* FROM anime_edits e{clause} ORDER BY e.id DESC LIMIT 80"
+            sql = f"SELECT e.*, a.nom AS anime_nom FROM anime_edits e LEFT JOIN animelar a ON a.id=e.anime_id{clause} ORDER BY e.id DESC LIMIT 80"
             rows = await (await db.execute(sql, params)).fetchall()
             items = []
             for row in rows:
@@ -2771,6 +2771,30 @@ async def api_admin_delete_anime_edit(request):
         return web.json_response({"ok": True})
     except ValueError:
         return web.json_response({"ok": False, "error": "Noto'g'ri edit ID"}, status=400)
+
+
+async def api_admin_link_anime_edit(request):
+    """Editni bazadagi animega bog'lash: {"anime_id": 12} yoki {"anime_id": null} — bog'lanishni olib tashlash."""
+    if not _admin_authorized(request):
+        return _admin_denied()
+    try:
+        edit_id = int(request.match_info["edit_id"])
+        raw = (await request.json()).get("anime_id")
+        anime_id = None if raw in (None, "", 0, "0") else int(raw)
+    except (ValueError, TypeError):
+        return web.json_response({"ok": False, "error": "Noto'g'ri ID"}, status=400)
+    async with aiosqlite.connect(DB_PATH) as db:
+        nom = None
+        if anime_id is not None:
+            row = await (await db.execute("SELECT nom FROM animelar WHERE id=?", (anime_id,))).fetchone()
+            if not row:
+                return web.json_response({"ok": False, "error": f"{anime_id} ID li anime bazada yo'q"}, status=404)
+            nom = row[0]
+        cur = await db.execute("UPDATE anime_edits SET anime_id=? WHERE id=?", (anime_id, edit_id))
+        await db.commit()
+    if not cur.rowcount:
+        return web.json_response({"ok": False, "error": "Edit topilmadi"}, status=404)
+    return web.json_response({"ok": True, "anime_id": anime_id, "anime_nom": nom})
 
 
 async def _search_anilist_internal(search_title: str) -> list[dict]:
@@ -4496,6 +4520,7 @@ def create_app():
     app.router.add_get("/api/admin/anime-edits", api_admin_anime_edits)
     app.router.add_post("/api/admin/anime-edits/import", api_admin_import_anime_edit)
     app.router.add_delete("/api/admin/anime-edits/{edit_id}", api_admin_delete_anime_edit)
+    app.router.add_patch("/api/admin/anime-edits/{edit_id}", api_admin_link_anime_edit)
     app.router.add_get("/events", sse_stream)
     app.router.add_get("/api/payments", api_payments)
     app.router.add_get("/api/media/{anime_id}", anime_media_info)
