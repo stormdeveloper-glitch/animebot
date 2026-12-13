@@ -4479,6 +4479,7 @@ def create_app():
     )
     app.router.add_get("/", index)
     app.router.add_get("/ads.txt", ads_txt)
+    app.router.add_get("/app-ads.txt", ads_txt)  # AdMob: AdSense bilan bir publisher ID
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)
     app.router.add_get("/ai", ai)
     app.router.add_static("/Ai", os.path.join(WEBAPP_DIR, "Ai"))
