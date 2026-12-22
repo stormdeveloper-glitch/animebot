@@ -4,526 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anime Bot — Qo'llanma</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #0a0c14;
-    --surface: #111520;
-    --card: #161b2e;
-    --border: #1e2740;
-    --accent: #e63f6e;
-    --accent2: #4facfe;
-    --accent3: #a78bfa;
-    --gold: #f5a623;
-    --green: #22d3a7;
-    --text: #e0e6f0;
-    --muted: #6b7a9a;
-    --glow: rgba(230, 63, 110, 0.18);
-    --glow2: rgba(79, 172, 254, 0.15);
-  }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Noto Sans', sans-serif;
-    font-size: 15px;
-    line-height: 1.7;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* BG pattern */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      radial-gradient(circle at 20% 20%, rgba(230,63,110,0.07) 0%, transparent 50%),
-      radial-gradient(circle at 80% 80%, rgba(79,172,254,0.06) 0%, transparent 50%),
-      repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px),
-      repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .wrapper {
-    position: relative;
-    z-index: 1;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 0 20px 80px;
-  }
-
-  /* HEADER */
-  header {
-    text-align: center;
-    padding: 60px 0 40px;
-    position: relative;
-  }
-
-  .header-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(230,63,110,0.12);
-    border: 1px solid rgba(230,63,110,0.3);
-    border-radius: 100px;
-    padding: 6px 18px;
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--accent);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 20px;
-  }
-
-  header h1 {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: clamp(2.2rem, 6vw, 3.5rem);
-    font-weight: 700;
-    letter-spacing: -1px;
-    line-height: 1.1;
-    background: linear-gradient(135deg, #fff 30%, var(--accent2) 70%, var(--accent) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 14px;
-  }
-
-  header p {
-    color: var(--muted);
-    font-size: 15px;
-    max-width: 480px;
-    margin: 0 auto;
-  }
-
-  .divider-line {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--border), var(--accent2), var(--border), transparent);
-    margin: 40px 0;
-    opacity: 0.6;
-  }
-
-  /* TAB NAV */
-  .tab-nav {
-    display: flex;
-    gap: 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 6px;
-    margin-bottom: 40px;
-    position: sticky;
-    top: 16px;
-    z-index: 100;
-    backdrop-filter: blur(16px);
-  }
-
-  .tab-btn {
-    flex: 1;
-    background: none;
-    border: none;
-    border-radius: 10px;
-    padding: 12px 8px;
-    color: var(--muted);
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.25s;
-    letter-spacing: 0.5px;
-    text-align: center;
-  }
-
-  .tab-btn.active {
-    background: linear-gradient(135deg, var(--accent), #b02050);
-    color: #fff;
-    box-shadow: 0 4px 20px rgba(230,63,110,0.35);
-  }
-
-  .tab-btn:not(.active):hover {
-    color: var(--text);
-    background: rgba(255,255,255,0.05);
-  }
-
-  /* TAB PANELS */
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; }
-
-  /* SECTION */
-  .section {
-    margin-bottom: 36px;
-  }
-
-  .section-title {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--accent2);
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .section-title::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--border), transparent);
-  }
-
-  /* CARDS */
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 14px;
-    position: relative;
-    overflow: hidden;
-    transition: border-color 0.2s, transform 0.2s;
-  }
-
-  .card:hover {
-    border-color: rgba(79,172,254,0.3);
-    transform: translateY(-2px);
-  }
-
-  .card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent2), transparent);
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-
-  .card:hover::before { opacity: 1; }
-
-  .card-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-
-  .card-icon {
-    width: 42px; height: 42px;
-    border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px;
-    flex-shrink: 0;
-  }
-
-  .card-icon.pink { background: rgba(230,63,110,0.15); }
-  .card-icon.blue { background: rgba(79,172,254,0.15); }
-  .card-icon.purple { background: rgba(167,139,250,0.15); }
-  .card-icon.gold { background: rgba(245,166,35,0.15); }
-  .card-icon.green { background: rgba(34,211,167,0.15); }
-
-  .card-title {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text);
-    letter-spacing: 0.3px;
-  }
-
-  .card-body {
-    color: #a0aec5;
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  /* STEPS */
-  .steps {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .step {
-    display: flex;
-    gap: 16px;
-    padding: 16px 0;
-    position: relative;
-  }
-
-  .step:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 19px;
-    top: 52px;
-    bottom: 0;
-    width: 2px;
-    background: linear-gradient(180deg, var(--accent2), transparent);
-    opacity: 0.3;
-  }
-
-  .step-num {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    border: 2px solid var(--accent2);
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--accent2);
-    flex-shrink: 0;
-    background: rgba(79,172,254,0.08);
-  }
-
-  .step-content { flex: 1; }
-  .step-title {
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 4px;
-  }
-  .step-desc { color: var(--muted); font-size: 13.5px; }
-
-  /* COMMAND BOX */
-  .cmd-box {
-    background: rgba(10,12,20,0.8);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 14px;
-    color: var(--accent2);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 8px 0;
-    letter-spacing: 0.5px;
-  }
-
-  .cmd-box .cmd-label {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 1px;
-    white-space: nowrap;
-  }
-
-  /* BADGE GRID */
-  .badge-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 10px;
-    margin: 12px 0;
-  }
-
-  .badge {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--text);
-    transition: border-color 0.2s;
-  }
-
-  .badge:hover { border-color: var(--accent); }
-  .badge .b-icon { font-size: 18px; }
-
-  /* TABLE */
-  .info-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-    margin: 12px 0;
-  }
-
-  .info-table th {
-    text-align: left;
-    padding: 10px 14px;
-    background: rgba(79,172,254,0.08);
-    color: var(--accent2);
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .info-table td {
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(30,39,64,0.5);
-    color: #a0aec5;
-    vertical-align: top;
-  }
-
-  .info-table tr:last-child td { border-bottom: none; }
-  .info-table tr:hover td { background: rgba(255,255,255,0.02); }
-
-  /* ALERT */
-  .alert {
-    border-radius: 12px;
-    padding: 14px 18px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    margin: 12px 0;
-    font-size: 13.5px;
-  }
-
-  .alert.info {
-    background: rgba(79,172,254,0.08);
-    border: 1px solid rgba(79,172,254,0.2);
-    color: #8ec8fd;
-  }
-
-  .alert.warning {
-    background: rgba(245,166,35,0.08);
-    border: 1px solid rgba(245,166,35,0.2);
-    color: #f5c842;
-  }
-
-  .alert.success {
-    background: rgba(34,211,167,0.08);
-    border: 1px solid rgba(34,211,167,0.2);
-    color: var(--green);
-  }
-
-  .alert-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
-
-  /* VIP CARDS */
-  .vip-plans {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin: 16px 0;
-  }
-
-  @media (max-width: 600px) {
-    .vip-plans { grid-template-columns: 1fr; }
-    .tab-btn { font-size: 13px; padding: 10px 6px; }
-    header h1 { font-size: 2rem; }
-    .badge-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  }
-
-  .vip-plan {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 16px;
-    text-align: center;
-    transition: transform 0.2s, border-color 0.2s;
-  }
-
-  .vip-plan:hover { transform: translateY(-4px); }
-
-  .vip-plan.popular {
-    border-color: var(--gold);
-    position: relative;
-  }
-
-  .popular-tag {
-    position: absolute;
-    top: -12px; left: 50%; transform: translateX(-50%);
-    background: var(--gold);
-    color: #000;
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    padding: 3px 12px;
-    border-radius: 100px;
-    white-space: nowrap;
-  }
-
-  .plan-days {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .plan-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-  .plan-price { font-size: 13px; color: var(--gold); font-weight: 600; }
-
-  /* SEARCH TYPES */
-  .search-types { display: flex; flex-direction: column; gap: 8px; }
-  .search-type {
-    display: flex; align-items: center; gap: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-size: 14px;
-  }
-  .search-type strong { color: var(--text); }
-  .search-type span { color: var(--muted); font-size: 13px; }
-
-  /* ADMIN SECTION accent */
-  .admin-accent { --accent2: #a78bfa; }
-  .admin-card {
-    border-color: rgba(167,139,250,0.15);
-  }
-  .admin-card:hover { border-color: rgba(167,139,250,0.35); }
-  .admin-card::before { background: linear-gradient(90deg, transparent, var(--accent3), transparent); }
-
-  /* Highlight */
-  .hl { color: var(--accent2); font-weight: 600; }
-  .hl-r { color: var(--accent); font-weight: 600; }
-  .hl-g { color: var(--green); font-weight: 600; }
-  .hl-gold { color: var(--gold); font-weight: 600; }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    padding: 40px 0 20px;
-    color: var(--muted);
-    font-size: 13px;
-    border-top: 1px solid var(--border);
-    margin-top: 40px;
-  }
-
-  /* Animate in */
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .tab-panel.active { animation: fadeUp 0.35s ease; }
-
-  code {
-    background: rgba(79,172,254,0.1);
-    border: 1px solid rgba(79,172,254,0.2);
-    border-radius: 5px;
-    padding: 1px 7px;
-    font-size: 13px;
-    color: var(--accent2);
-    font-family: monospace;
-  }
-</style>
+  <meta name="theme-color" content="#0f1424">
+  <link rel="icon" href="/bot-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400..700&family=Golos+Text:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/genga.css?v=14">
+  <link rel="stylesheet" href="/static/hujjat.css?v=14">
 </head>
 <body>
+<div class="hujjat-parda"><header class="hujjat-ust"><a class="hujjat-logo" href="/" aria-label="AnimeUZ bosh sahifa"><img src="/bot-icon" alt=""><span>AnimeUZ</span></a><nav aria-label="Hujjatlar"><a href="/qollanma" aria-current="page">Qo'llanma</a><a href="/privacy">Maxfiylik</a><a href="/terms">Shartlar</a></nav></header></div>
 <div class="wrapper">
 
   <!-- HEADER -->
-  <header>
-    <div class="header-badge">🎬 Anime Bot</div>
+  <header class="doc-hero">
     <h1>Foydalanish Qo'llanmasi</h1>
     <p>Botdan to'liq foydalanish uchun ushbu qo'llanmani diqqat bilan o'qing</p>
+    <canvas data-mini="colour" width="440" height="440" aria-hidden="true"></canvas>
   </header>
 
   <!-- TAB NAV -->
-  <div class="tab-nav">
-    <button class="tab-btn active" onclick="switchTab('user', this)">👤 Foydalanuvchi</button>
-    <button class="tab-btn" onclick="switchTab('admin', this)">🗄 Admin</button>
+  <div class="tab-nav" role="tablist" aria-label="Qo'llanma turi">
+    <button class="tab-btn active" role="tab" aria-selected="true" onclick="switchTab('user', this)">Foydalanuvchi</button>
+    <button class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('admin', this)">Admin</button>
   </div>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -533,11 +37,10 @@
 
     <!-- Boshlash -->
     <div class="section">
-      <div class="section-title">🚀 Boshlash</div>
+      <h2 class="section-title">Boshlash</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon blue">🤖</div>
-          <div class="card-title">Botga qanday kiriladi?</div>
+          <h3 class="card-title">Botga qanday kiriladi?</h3>
         </div>
         <div class="card-body">
           <div class="steps">
@@ -569,7 +72,7 @@
 
     <!-- Asosiy menyU -->
     <div class="section">
-      <div class="section-title">📋 Asosiy menyu tugmalari</div>
+      <h2 class="section-title">Asosiy menyu tugmalari</h2>
 
       <div class="badge-grid">
         <div class="badge"><span class="b-icon">🔎</span> Anime izlash</div>
@@ -591,11 +94,10 @@
 
     <!-- Anime izlash -->
     <div class="section">
-      <div class="section-title">🔎 Anime Izlash</div>
+      <h2 class="section-title">Anime Izlash</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon pink">🔍</div>
-          <div class="card-title">Qidiruv usullari</div>
+          <h3 class="card-title">Qidiruv usullari</h3>
         </div>
         <div class="card-body">
           <div class="search-types">
@@ -629,7 +131,6 @@
             </div>
           </div>
           <div class="alert info" style="margin-top:12px">
-            <div class="alert-icon">💡</div>
             <div>Faqat anime kodini chatga yozsangiz ham (masalan: <code>42</code>), bot avtomatik o'sha animeni topib beradi!</div>
           </div>
         </div>
@@ -638,11 +139,10 @@
 
     <!-- Anime ko'rish -->
     <div class="section">
-      <div class="section-title">📺 Anime Ko'rish</div>
+      <h2 class="section-title">Anime Ko'rish</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon blue">▶️</div>
-          <div class="card-title">Qismlarni ko'rish</div>
+          <h3 class="card-title">Qismlarni ko'rish</h3>
         </div>
         <div class="card-body">
           <p>Anime topilgandan so'ng tugma orqali <span class="hl">qismlar ro'yxatini</span> oching. Har sahifada <span class="hl">24 ta qism</span> ko'rsatiladi (5×4 grid).</p>
@@ -652,7 +152,6 @@
             <li>Ko'rish progress saqlanadi — keyingi safar <strong>▶️ Davom etish</strong> dan davom ettiring</li>
           </ul>
           <div class="alert success">
-            <div class="alert-icon">📥</div>
             <div><strong>Yuklash:</strong> Anime kartasidagi <strong>📥 Yuklash</strong> tugmasi orqali — bitta qism yoki sahifani yuklab olishingiz mumkin.</div>
           </div>
         </div>
@@ -660,8 +159,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon purple">📌</div>
-          <div class="card-title">Watchlist — Saqlash</div>
+          <h3 class="card-title">Watchlist — Saqlash</h3>
         </div>
         <div class="card-body">
           <p>Anime kartasidagi <span class="hl">📌 Watchlistga saqlash</span> tugmasi bilan anime ro'yxatingizga qo'shiladi.<br>
@@ -671,8 +169,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon green">🔥</div>
-          <div class="card-title">Trendlar va Tavsiyalar</div>
+          <h3 class="card-title">Trendlar va Tavsiyalar</h3>
         </div>
         <div class="card-body">
           <p><span class="hl-g">🔥 Trendlar</span> — hozirda eng ko'p ko'rilayotgan animeni ko'rsatadi.<br>
@@ -683,11 +180,10 @@
 
     <!-- Baholash -->
     <div class="section">
-      <div class="section-title">👍 Baholash</div>
+      <h2 class="section-title">Baholash</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon gold">⭐</div>
-          <div class="card-title">Like, Dislike va Reyting</div>
+          <h3 class="card-title">Like, Dislike va Reyting</h3>
         </div>
         <div class="card-body">
           <p>Anime kartasida quyidagi tugmalar mavjud:</p>
@@ -706,11 +202,10 @@
 
     <!-- VIP -->
     <div class="section">
-      <div class="section-title">💎 VIP Obuna</div>
+      <h2 class="section-title">VIP Obuna</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon gold">💎</div>
-          <div class="card-title">VIP imtiyozlari</div>
+          <h3 class="card-title">VIP imtiyozlari</h3>
         </div>
         <div class="card-body">
           <p style="margin-bottom:12px">VIP a'zo bo'lish orqali quyidagi imtiyozlardan foydalaning:</p>
@@ -743,8 +238,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon pink">💳</div>
-          <div class="card-title">To'lov jarayoni</div>
+          <h3 class="card-title">To'lov jarayoni</h3>
         </div>
         <div class="card-body">
           <div class="steps">
@@ -788,12 +282,11 @@
 
     <!-- Hisobim -->
     <div class="section">
-      <div class="section-title">💰 Hisob va Moliya</div>
+      <h2 class="section-title">Hisob va Moliya</h2>
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon blue">💰</div>
-          <div class="card-title">💰 Hisobim</div>
+          <h3 class="card-title">Hisobim</h3>
         </div>
         <div class="card-body">
           <p>Bu bo'limda siz quyidagilarni ko'rasiz:</p>
@@ -811,8 +304,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon green">➕</div>
-          <div class="card-title">Pul kiritish</div>
+          <h3 class="card-title">Pul kiritish</h3>
         </div>
         <div class="card-body">
           <p>Hisobingizni to'ldirish uchun <span class="hl">➕ Pul kiritish</span> tugmasini bosing. Miqdorni kiriting → karta raqamiga o'tkazing → chekni yuboring → admin tasdiqlasin.</p>
@@ -821,13 +313,11 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon purple">💸</div>
-          <div class="card-title">Pul o'tkazmasi</div>
+          <h3 class="card-title">Pul o'tkazmasi</h3>
         </div>
         <div class="card-body">
           <p>Balansdan boshqa foydalanuvchiga pul yuborish uchun <span class="hl">💸 Pul o'tkazmasi</span> bo'limiga o'ting. Qabul qiluvchining <span class="hl">Telegram ID</span>sini va miqdorni kiriting — tasdiqlab yuboring.</p>
           <div class="alert warning">
-            <div class="alert-icon">⚠️</div>
             <div>O'tkazma bekor qilinmaydi. ID va miqdorni to'g'ri kiritganingizga ishonch hosil qiling.</div>
           </div>
         </div>
@@ -835,8 +325,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon gold">🎁</div>
-          <div class="card-title">Cashback</div>
+          <h3 class="card-title">Cashback</h3>
         </div>
         <div class="card-body">
           <p>Har bir to'lovdan muayyan foiz cashback olasiz. Cashback summasi bonus hisobingizga tushadi. <span class="hl-g">🎁 Cashback</span> bo'limida joriy foiz va bonus balansingizni ko'rishingiz mumkin.</p>
@@ -846,11 +335,10 @@
 
     <!-- Referal -->
     <div class="section">
-      <div class="section-title">👥 Referal Tizimi</div>
+      <h2 class="section-title">Referal Tizimi</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon pink">🔗</div>
-          <div class="card-title">Do'st taklif qiling — bonus oling</div>
+          <h3 class="card-title">Do'st taklif qiling — bonus oling</h3>
         </div>
         <div class="card-body">
           <p>Har bir do'stingizni referal havola orqali taklif qilib bonus ishlang:</p>
@@ -862,7 +350,6 @@
             </tbody>
           </table>
           <div class="alert info" style="margin-top:12px">
-            <div class="alert-icon">🔗</div>
             <div><strong>Referal havolangizni</strong> <code>👥 Referal</code> bo'limida topasiz. Nusxalab do'stlarga yuboring.</div>
           </div>
         </div>
@@ -871,11 +358,10 @@
 
     <!-- Boshqa -->
     <div class="section">
-      <div class="section-title">ℹ️ Boshqa Funksiyalar</div>
+      <h2 class="section-title">Boshqa Funksiyalar</h2>
       <div class="card">
         <div class="card-head">
-          <div class="card-icon blue">🌐</div>
-          <div class="card-title">Web App</div>
+          <h3 class="card-title">Web App</h3>
         </div>
         <div class="card-body">
           <p>Agar <span class="hl">🌐 Web App</span> tugmasi ko'rinsa — animeni Telegram ichida to'g'ridan-to'g'ri brauzer kabi tomosha qilishingiz mumkin (Mini App orqali).</p>
@@ -884,8 +370,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon purple">💵</div>
-          <div class="card-title">Reklama va Homiylik</div>
+          <h3 class="card-title">Reklama va Homiylik</h3>
         </div>
         <div class="card-body">
           <p>Botda reklama berish yoki homiylik qilish uchun <span class="hl">💵 Reklama va Homiylik</span> bo'limini oching. Narxlar va shartlar u yerda ko'rsatiladi.</p>
@@ -894,8 +379,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-icon green">🤖</div>
-          <div class="card-title">/ai komandasi</div>
+          <h3 class="card-title">/ai komandasi</h3>
         </div>
         <div class="card-body">
           <p>Botda AI yordamchi mavjud. <code>/ai</code> yozing va savolingizni yuboring — javob keladi.</p>
@@ -913,18 +397,16 @@
 
     <!-- Kirish -->
     <div class="section admin-accent">
-      <div class="section-title">🔐 Admin Paneliga Kirish</div>
+      <h2 class="section-title">Admin Paneliga Kirish</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon purple">🗄</div>
-          <div class="card-title">Qanday kirish mumkin?</div>
+          <h3 class="card-title">Qanday kirish mumkin?</h3>
         </div>
         <div class="card-body">
           <p>Admin paneliga kirish uchun ikki yo'l bor:</p>
           <div class="cmd-box"><span class="cmd-label">KOMANDA</span>/panel</div>
           <p style="margin-top: 8px;">Yoki asosiy menyudagi <span class="hl" style="color:var(--accent3)">🗄 Boshqarish</span> tugmasini bosing.</p>
           <div class="alert warning" style="margin-top:12px">
-            <div class="alert-icon">⚠️</div>
             <div>Faqat <code>.env</code> da yoki bazada qo'shilgan adminlar ko'ra oladi. Oddiy foydalanuvchi <code>/panel</code> yuborsa, unga o'zining asosiy menyusi chiqadi.</div>
           </div>
         </div>
@@ -933,7 +415,7 @@
 
     <!-- Admin darajalari -->
     <div class="section admin-accent">
-      <div class="section-title">👑 Admin Darajalari</div>
+      <h2 class="section-title">Admin Darajalari</h2>
       <div class="card admin-card">
         <div class="card-body">
           <table class="info-table">
@@ -962,7 +444,7 @@
 
     <!-- Admin panel tugmalari -->
     <div class="section admin-accent">
-      <div class="section-title">📋 Admin Panel Tugmalari</div>
+      <h2 class="section-title">Admin Panel Tugmalari</h2>
       <div class="badge-grid">
         <div class="badge"><span class="b-icon">📊</span> Statistika</div>
         <div class="badge"><span class="b-icon">✉</span> Xabar Yuborish</div>
@@ -984,11 +466,10 @@
 
     <!-- Anime qo'shish -->
     <div class="section admin-accent">
-      <div class="section-title">🎥 Anime Qo'shish</div>
+      <h2 class="section-title">Anime Qo'shish</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon purple">➕</div>
-          <div class="card-title">Yangi anime qo'shish jarayoni</div>
+          <h3 class="card-title">Yangi anime qo'shish jarayoni</h3>
         </div>
         <div class="card-body">
           <p style="margin-bottom:14px">Panel → <strong>🎥 Animelar sozlash</strong> → <strong>➕ Anime qo'shish</strong></p>
@@ -1005,7 +486,6 @@
             <div class="step"><div class="step-num">10</div><div class="step-content"><div class="step-title">Muqova rasm yoki video yuboring</div></div></div>
           </div>
           <div class="alert success" style="margin-top:12px">
-            <div class="alert-icon">✅</div>
             <div>Anime qo'shilgandan so'ng uning <strong>Kodi (ID)</strong> beriladi — qismlar qo'shishda kerak bo'ladi.</div>
           </div>
         </div>
@@ -1014,11 +494,10 @@
 
     <!-- Qism qo'shish -->
     <div class="section admin-accent">
-      <div class="section-title">📹 Qism Qo'shish</div>
+      <h2 class="section-title">Qism Qo'shish</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon blue">🎬</div>
-          <div class="card-title">Anime qismini qo'shish</div>
+          <h3 class="card-title">Anime qismini qo'shish</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>🎥 Animelar sozlash</strong> → <strong>➕ Qism qo'shish</strong></p>
@@ -1028,7 +507,6 @@
             <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title">Video yoki fayl yuboring</div><div class="step-desc">Bot video file_id ni saqlaydi va qism ro'yxatiga qo'shadi</div></div></div>
           </div>
           <div class="alert info" style="margin-top:12px">
-            <div class="alert-icon">📢</div>
             <div>Yangi qism qo'shilganda shu animeni watchlistga saqlagan foydalanuvchilarga <strong>avtomatik bildirishnoma</strong> yuboriladi.</div>
           </div>
         </div>
@@ -1037,11 +515,10 @@
 
     <!-- VIP tasdiqlash -->
     <div class="section admin-accent">
-      <div class="section-title">💸 To'lovlarni Tasdiqlash</div>
+      <h2 class="section-title">To'lovlarni Tasdiqlash</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon gold">✅</div>
-          <div class="card-title">VIP to'lov komandalar</div>
+          <h3 class="card-title">VIP to'lov komandalar</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>💸 To'lovlarni Tasdiqlash</strong> dan yoki to'g'ridan-to'g'ri komanda orqali:</p>
@@ -1054,7 +531,6 @@
             /reject_USER_ID &nbsp; <span style="color:var(--muted); font-size:12px">// misol: /reject_123456</span>
           </div>
           <div class="alert success" style="margin-top:12px">
-            <div class="alert-icon">💡</div>
             <div>To'lovlarni Tasdiqlash bo'limidan chek rasmini ko'rib, <strong>✅ Tasdiqlash</strong> yoki <strong>❌ Rad etish</strong> tugmalari orqali ham boshqarish mumkin. Tasdiqlash vaqtida kunlar sonini qo'lda kiritasiz.</div>
           </div>
         </div>
@@ -1063,11 +539,10 @@
 
     <!-- Foydalanuvchi boshqarish -->
     <div class="section admin-accent">
-      <div class="section-title">🔎 Foydalanuvchi Boshqarish</div>
+      <h2 class="section-title">Foydalanuvchi Boshqarish</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon pink">👤</div>
-          <div class="card-title">Ban / Unban va profil</div>
+          <h3 class="card-title">Ban / Unban va profil</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>🔎 Foydalanuvchini boshqarish</strong> → foydalanuvchi <strong>ID</strong>sini kiriting.</p>
@@ -1085,11 +560,10 @@
 
     <!-- Broadcast -->
     <div class="section admin-accent">
-      <div class="section-title">✉ Xabar va Post</div>
+      <h2 class="section-title">Xabar va Post</h2>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon blue">📣</div>
-          <div class="card-title">Broadcast — Barcha foydalanuvchilarga xabar</div>
+          <h3 class="card-title">Broadcast — Barcha foydalanuvchilarga xabar</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>✉ Xabar Yuborish</strong> → xabarni (matn / rasm / video) yuboring → bot barcha foydalanuvchilarga tarqatadi.</p>
@@ -1097,8 +571,7 @@
       </div>
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon purple">📬</div>
-          <div class="card-title">Post tayyorlash</div>
+          <h3 class="card-title">Post tayyorlash</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>📬 Post tayyorlash</strong>:</p>
@@ -1114,7 +587,7 @@
 
     <!-- Kanallar -->
     <div class="section admin-accent">
-      <div class="section-title">📢 Kanallar Boshqarish</div>
+      <h2 class="section-title">Kanallar Boshqarish</h2>
       <div class="card admin-card">
         <div class="card-body">
           <p style="margin-bottom:10px">Panel → <strong>📢 Kanallar</strong> bo'limida kanal qo'shish va o'chirish mumkin.</p>
@@ -1134,7 +607,7 @@
 
     <!-- Sozlamalar -->
     <div class="section admin-accent">
-      <div class="section-title">*️⃣ Birlamchi Sozlamalar</div>
+      <h2 class="section-title">Birlamchi Sozlamalar</h2>
       <div class="card admin-card">
         <div class="card-body">
           <table class="info-table">
@@ -1154,12 +627,11 @@
 
     <!-- Boshqa -->
     <div class="section admin-accent">
-      <div class="section-title">🛠 Boshqa Admin Amallar</div>
+      <h2 class="section-title">Boshqa Admin Amallar</h2>
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon pink">💳</div>
-          <div class="card-title">💳 Hamyonlar — To'lov karta raqami</div>
+          <h3 class="card-title">Hamyonlar — To'lov karta raqami</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>💳 Hamyonlar</strong> — Foydalanuvchilarga ko'rsatiladigan karta raqamini o'zgartirish mumkin.</p>
@@ -1168,8 +640,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon blue">📃</div>
-          <div class="card-title">📃 Matnlar — Sozlanuvchi matnlar</div>
+          <h3 class="card-title">Matnlar — Sozlanuvchi matnlar</h3>
         </div>
         <div class="card-body">
           <table class="info-table">
@@ -1185,8 +656,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon purple">🎛</div>
-          <div class="card-title">🎛 Tugmalar — Maxsus inline tugmalar</div>
+          <h3 class="card-title">Tugmalar — Maxsus inline tugmalar</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>🎛 Tugmalar</strong> — Animelarda ko'rsatiladigan maxsus havola tugmalarini qo'shish va o'chirish mumkin.</p>
@@ -1195,8 +665,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon gold">🤖</div>
-          <div class="card-title">🤖 Bot holati — Texnik ish rejimi</div>
+          <h3 class="card-title">Bot holati — Texnik ish rejimi</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>🤖 Bot holati</strong> — Texnik ish rejimini yoqish yoki o'chirish mumkin. Yoqilganda faqat adminlar botdan foydalana oladi.</p>
@@ -1205,8 +674,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon green">📋</div>
-          <div class="card-title">📋 Jurnallar — Admin harakatlari tarixi <span style="font-size:11px; color:var(--gold); background:rgba(245,166,35,0.12); border-radius:6px; padding:2px 8px; margin-left:4px;">SUPER ADMIN</span></div>
+          <h3 class="card-title">Jurnallar — Admin harakatlari tarixi <span style="font-size:11px; color:var(--gold); background:rgba(245,166,35,0.12); border-radius:6px; padding:2px 8px; margin-left:4px;">SUPER ADMIN</span></h3>
         </div>
         <div class="card-body">
           <p>Barcha admin amallarining to'liq tarixi. So'nggi 20 yoki 50 ta yozuvni ko'rish mumkin.</p>
@@ -1215,8 +683,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon purple">👤</div>
-          <div class="card-title">📋 Adminlar — Qo'shish va o'chirish <span style="font-size:11px; color:var(--gold); background:rgba(245,166,35,0.12); border-radius:6px; padding:2px 8px; margin-left:4px;">SUPER ADMIN</span></div>
+          <h3 class="card-title">Adminlar — Qo'shish va o'chirish <span style="font-size:11px; color:var(--gold); background:rgba(245,166,35,0.12); border-radius:6px; padding:2px 8px; margin-left:4px;">SUPER ADMIN</span></h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>📋 Adminlar</strong> — Bazaga yangi admin qo'shish yoki o'chirish. Telegram ID si orqali qo'shiladi.</p>
@@ -1225,8 +692,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon blue">🤖</div>
-          <div class="card-title">/ai_post — AI bilan post yaratish</div>
+          <h3 class="card-title">/ai_post — AI bilan post yaratish</h3>
         </div>
         <div class="card-body">
           <p>Komanda: <code>/ai_post [mavzu]</code> — AI avtomatik post matni yaratib beradi, tayyor bo'lgach tasdiqlashingiz mumkin.</p>
@@ -1235,8 +701,7 @@
 
       <div class="card admin-card">
         <div class="card-head">
-          <div class="card-icon pink">📋</div>
-          <div class="card-title">📋 Ro'yxat yuborish</div>
+          <h3 class="card-title">Ro'yxat yuborish</h3>
         </div>
         <div class="card-body">
           <p>Panel → <strong>📋 Ro'yxat yuborish</strong> — Barcha foydalanuvchilar ID ro'yxatini fayl ko'rinishida olish.</p>
@@ -1248,18 +713,22 @@
   <!-- /tab-admin -->
 
   <footer>
-    🎬 Anime Bot &nbsp;·&nbsp; O'zbek Anime Community uchun yaratilgan
+    Anime Bot · O'zbek Anime Community uchun yaratilgan
   </footer>
 
 </div>
 
 <script>
   function switchTab(name, btn) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    btn.classList.add('active');
+    const run = () => {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-selected', b === btn); });
+      const nav = document.querySelector('.tab-nav');
+      if (scrollY > nav.parentElement.querySelector('.doc-hero').offsetHeight) scrollTo(0, nav.parentElement.querySelector('.doc-hero').offsetHeight);
+    };
+    window.Genga ? Genga.turn(run) : run();
   }
 </script>
+<script src="/static/genga.js?v=14" defer></script><script src="/static/qor.js?v=4" data-sahna="yengil" defer></script>
 </body>
 </html>

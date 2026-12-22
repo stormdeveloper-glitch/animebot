@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uz" data-kod="{{KOD}}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{SARLAVHA}} | AnimeUZ</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f1424">
+  <link rel="icon" href="/bot-icon">
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400..700&family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    html { --fon: #263143; --nur: #8fd3d6; color-scheme: dark; } [data-kod="403"] { --fon: #10161f; --nur: #f08a7d; } [data-kod="offline"] { --fon: #0c131e; --nur: #9fd0ff; }
+    body { min-height: 100vh; min-height: 100svh; overflow-x: hidden; background: var(--fon); color: #f5f0ea; font: 400 1.05rem/1.55 'Golos Text', system-ui, sans-serif; }
+    main { position: relative; container-type: inline-size; width: max(100vw, 177.78svh); aspect-ratio: 16/9; left: 50%; translate: -50%; }
+    body { height: 100svh; overflow: hidden; }
+    [data-kod="403"] main { left: auto; translate: none; margin-left: min(0px, 100vw - 177.78svh); }
+    main > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .matn { position: absolute; left: 55%; top: 11%; width: 32%; } [data-kod="403"] .matn { left: 67%; top: 27%; width: 30%; }
+    .kod { font: 700 clamp(5rem, 11cqw, 11rem)/.9 'El Messiri', serif; letter-spacing: .02em; color: #fff; text-shadow: 0 0 .28em var(--nur), 0 0 .06em var(--nur); animation: nafas 3.4s ease-in-out infinite alternate; }
+    h1 { font: 600 clamp(1.5rem, 2.3cqw, 2.4rem)/1.15 'El Messiri', serif; margin: .3em 0 .35em; }
+    p { max-width: 38ch; color: #d3d7e4; }
+    .amal { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .amal > :is(a, button) { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 0; border-radius: 14px; background: #ffc98f; color: #141226; font: 700 1rem 'Golos Text', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .amal > * + * { background: rgb(255 255 255 / .12); color: #f5f0ea; } .amal > *:hover { filter: brightness(1.12); } .amal > *:focus-visible { outline: 3px solid #8fd3d6; outline-offset: 3px; }
+    @keyframes nafas { from { text-shadow: 0 0 .16em var(--nur), 0 0 .03em var(--nur); } }
+
+    [data-kod="offline"] .matn { left: 58.5%; top: 17%; }
+    .signal { display: flex; align-items: center; gap: 7px; height: 64px; } .signal i { width: 7px; height: 100%; border-radius: 9px; background: var(--nur); scale: 1 .1; animation: signal 3.6s ease-in-out infinite; } .signal i:nth-child(2) { animation-delay: .12s; } .signal i:nth-child(3) { animation-delay: .24s; } .signal i:nth-child(4) { animation-delay: .36s; } .signal i:nth-child(5) { animation-delay: .48s; } .signal i:nth-child(6) { animation-delay: .6s; } .signal i:nth-child(7) { animation-delay: .72s; }
+    @keyframes signal { 0%, 45%, 100% { scale: 1 .1; } 12% { scale: 1 .9; } 24% { scale: 1 .35; } 32% { scale: 1 .6; } }
+
+    @media (max-aspect-ratio: 4/3) {
+      body { height: auto; overflow: hidden auto; }
+      main, [data-kod="403"] main { display: block; left: 0; translate: none; margin: 0; width: 100%; height: auto; aspect-ratio: auto; padding: 0 0 32px; overflow: hidden; }
+      main > img { position: relative; inset: auto; left: 50%; width: auto; max-width: none; height: 56svh; translate: -42%; mask: linear-gradient(#000 78%, transparent); -webkit-mask: linear-gradient(#000 78%, transparent); } [data-kod="403"] main > img { translate: -35%; } [data-kod="offline"] main > img { translate: -29%; }
+      .matn, [data-kod="403"] .matn, [data-kod="offline"] .matn { position: relative; left: 0; top: 0; width: auto; max-width: 520px; margin: -34px auto 0; padding: 0 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .kod, .signal i { animation: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <img src="/static/xato/{{KOD}}.webp" alt="">
+  <div class="matn">
+    {{BELGI}}
+    <h1>{{SARLAVHA}}</h1>
+    <p>{{IZOH}}</p>
+    <div class="amal">{{AMAL}}</div>
+  </div>
+</main>
+<script src="/static/qor.js?v=4" data-sahna="yengil" defer></script>
+</body>
+</html>

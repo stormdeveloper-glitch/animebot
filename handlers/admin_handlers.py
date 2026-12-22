@@ -19,6 +19,7 @@ from utils.logger import log_admin_action
 from utils.custom_emoji import message_to_html
 from utils.tenant import current_tenant
 from utils.branding import brand_config
+from utils import tezcheck
 from utils.ai_assistant import chat_with_ai, generate_anime_tavsif
 from utils.anime_title import find_anilist_match
 
@@ -177,14 +178,14 @@ async def insert_anime_from_state(data: dict, rams: str) -> int:
         await db.execute("""
             INSERT INTO animelar (
                 nom, rams, qismi, davlat, tili, yili, janri,
-                qidiruv, aniType, fandub, sana, yosh_toifa, nom_en, tavsif
+                qidiruv, aniType, fandub, sana, yosh_toifa, nom_en, tavsif, ilovasiz
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data['nom'], rams, data['qismi'], data['davlat'], data['tili'],
             data['yili'], data['janri'], data['status'], data['fandub'], sana,
             data.get('yosh_toifa', 'Barcha yoshlar'), data.get('nom_en', ''),
-            data.get('tavsif', '')
+            data.get('tavsif', ''), data.get('ilovasiz', 0)
         ))
         await db.commit()
         cursor = await db.execute("SELECT last_insert_rowid()")
@@ -438,24 +439,8 @@ async def approve_vip_payment(message: Message, bot: Bot):
         await message.answer("❌ Noto'g'ri format!")
         return
     
-    expiry_date = (datetime.datetime.now() + datetime.timedelta(days=days)).strftime("%Y-%m-%d")
-    
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT kun, date FROM vip_status WHERE user_id=?", (user_id,)) as c:
-            existing = await c.fetchone()
-        
-        if existing:
-            new_days = existing[0] + days
-            await db.execute(
-                "UPDATE vip_status SET kun=?, date=? WHERE user_id=?",
-                (new_days, expiry_date, user_id)
-            )
-        else:
-            await db.execute(
-                "INSERT INTO vip_status (user_id, kun, date) VALUES (?, ?, ?)",
-                (user_id, days, expiry_date)
-            )
-        
+        expiry_date = await tezcheck.grant_vip(db, user_id, days)
         await db.commit()
     
     # Log qilish
@@ -478,6 +463,18 @@ async def approve_vip_payment(message: Message, bot: Bot):
     
     await message.answer(
         f"✅ VIP tasdiqlandi! User {user_id} ga {days} kun VIP berildi.",
+        parse_mode="HTML"
+    )
+
+
+@router.message(Command("tezcheck"))
+async def tezcheck_status(message: Message):
+    """TezCheck kaliti, kassa va webhook sozlamasini tekshirish"""
+    if current_tenant() or not await is_super_admin(message.from_user.id):
+        return
+    from utils.clones import _public_origin
+    await message.answer(
+        await tezcheck.status_text(f"{_public_origin() or 'https://<domen>'}/webhooks/tezcheck"),
         parse_mode="HTML"
     )
 
@@ -922,6 +919,7 @@ async def anime_settings(message: Message, state: FSMContext):
 
     buttons = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="➕ Anime qo'shish", callback_data="addAnime")],
+        [InlineKeyboardButton(text="🚫📱 Ilovasiz anime/kino qo'shish", callback_data="addAnimeNoApp")],
         [InlineKeyboardButton(text="➕ Qism qo'shish", callback_data="addEpisode")],
         [InlineKeyboardButton(text="🗑 Anime o'chirish (ID orqali)", callback_data="deleteAnimeByCode")],
         [InlineKeyboardButton(text="✂️ Qism o'chirish", callback_data="deleteEpisode")],
@@ -954,6 +952,7 @@ async def toggle_content_restriction(callback: CallbackQuery):
 
     buttons = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="➕ Anime qo'shish", callback_data="addAnime")],
+        [InlineKeyboardButton(text="🚫📱 Ilovasiz anime/kino qo'shish", callback_data="addAnimeNoApp")],
         [InlineKeyboardButton(text="➕ Qism qo'shish", callback_data="addEpisode")],
         [InlineKeyboardButton(text="🗑 Anime o'chirish (ID orqali)", callback_data="deleteAnimeByCode")],
         [InlineKeyboardButton(text="✂️ Qism o'chirish", callback_data="deleteEpisode")],
@@ -970,9 +969,14 @@ async def toggle_content_restriction(callback: CallbackQuery):
     await callback.answer(f"✅ Kontentni cheklash {status}!", show_alert=True)
 
 
-@router.callback_query(F.data == "addAnime")
+@router.callback_query(F.data.in_({"addAnime", "addAnimeNoApp"}))
 async def start_add_anime(callback: CallbackQuery, state: FSMContext):
-    await callback.message.answer("<b>Anime nomini kiriting:</b>", reply_markup=boshqarish_kb(), parse_mode="HTML")
+    ilovasiz = callback.data == "addAnimeNoApp"
+    await state.update_data(ilovasiz=int(ilovasiz))
+    text = "<b>Anime nomini kiriting:</b>"
+    if ilovasiz:
+        text = "<b>Anime yoki kino nomini kiriting:</b>\n\n<i>🚫📱 Ilovalarda ko'rinmaydi, faqat bot va saytda.</i>"
+    await callback.message.answer(text, reply_markup=boshqarish_kb(), parse_mode="HTML")
     await state.set_state(AdminStates.add_anime_name)
     await callback.answer()
 
@@ -1847,9 +1851,6 @@ async def approve_vip_days(message: Message, state: FSMContext, bot: Bot):
     user_id = data.get("user_id")
     amount = data.get("amount")
     
-    # VIP qoʻshish
-    expiry_date = (datetime.datetime.now() + datetime.timedelta(days=days)).strftime("%Y-%m-%d")
-    
     async with aiosqlite.connect(DB_PATH) as db:
         # To'lovni tasdiqlash
         await db.execute(
@@ -1858,21 +1859,7 @@ async def approve_vip_days(message: Message, state: FSMContext, bot: Bot):
         )
         
         # VIP qoʻshish yoki uzaytirish
-        async with db.execute("SELECT kun, date FROM vip_status WHERE user_id=?", (user_id,)) as c:
-            existing = await c.fetchone()
-        
-        if existing:
-            new_days = existing[0] + days
-            await db.execute(
-                "UPDATE vip_status SET kun=?, date=? WHERE user_id=?",
-                (new_days, expiry_date, user_id)
-            )
-        else:
-            await db.execute(
-                "INSERT INTO vip_status (user_id, kun, date) VALUES (?, ?, ?)",
-                (user_id, days, expiry_date)
-            )
-        
+        expiry_date = await tezcheck.grant_vip(db, user_id, days)
         await db.commit()
     
     # Log qilish
@@ -2065,6 +2052,8 @@ async def manage_anime_callback(callback: CallbackQuery):
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute("SELECT * FROM animelar WHERE id=?", (anime_id,)) as cursor:
             anime = await cursor.fetchone()
+        async with db.execute("SELECT ilovasiz FROM animelar WHERE id=?", (anime_id,)) as cursor:
+            ilovasiz = bool((await cursor.fetchone() or (0,))[0])
 
     if not anime:
         await callback.answer("Anime topilmadi!", show_alert=True)
@@ -2077,17 +2066,36 @@ async def manage_anime_callback(callback: CallbackQuery):
         f"<b>Qismlar soni:</b> {anime[3]}\n"
         f"<b>Janri:</b> {anime[7]}\n"
         f"<b>Yili:</b> {anime[6]}\n"
-        f"<b>Yosh toifasi:</b> {yosh_toifa}\n\n"
+        f"<b>Yosh toifasi:</b> {yosh_toifa}\n"
+        f"<b>Ilovada:</b> {'🚫 yashirin' if ilovasiz else '✅ ko‘rinadi'}\n\n"
         "Nima qilmoqchisiz?"
     )
     
     buttons = [
         [InlineKeyboardButton(text="📝 Ma'lumotlarni tahrirlash", callback_data=f"editAnimeOpts={anime_id}")],
+        [InlineKeyboardButton(
+            text="📱 Ilovada ko'rsatish" if ilovasiz else "🚫📱 Ilovadan yashirish",
+            callback_data=f"toggleApp={anime_id}"
+        )],
         [InlineKeyboardButton(text="🗑 Animeni o'chirish", callback_data=f"prepDelAnime={anime_id}")],
         [InlineKeyboardButton(text="⬅️ Ortga", callback_data="refreshAnimeList")]
     ]
     await callback.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
     await callback.answer()
+
+
+@router.callback_query(F.data.startswith("toggleApp="))
+async def toggle_app_visibility(callback: CallbackQuery):
+    if not await is_admin(callback.from_user.id):
+        await callback.answer("❌ Ruhsat yo'q!", show_alert=True)
+        return
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE animelar SET ilovasiz=1-COALESCE(ilovasiz,0) WHERE id=?",
+            (int(callback.data.split("=")[1]),)
+        )
+        await db.commit()
+    await manage_anime_callback(callback)
 
 
 @router.callback_query(F.data == "refreshAnimeList")

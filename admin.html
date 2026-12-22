@@ -4,13 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f0d18">
+  <meta name="theme-color" content="#0f1424">
   <meta name="admin-access" content="{{ADMIN_ACCESS}}">
   <link rel="icon" href="/bot-icon">
   <title>AnimeUZ Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400..700&family=Golos+Text:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/genga.css?v=14">
   <style>
     /* ══ ANIMEUZ DEPTH — admin panel (sayt bilan yagona dizayn) ══ */
     *,
@@ -20,41 +21,22 @@
     }
 
     :root {
-      --font-display: 'Unbounded', 'Manrope', system-ui, sans-serif;
-      --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --bg0: #08070d;
-      --bg1: #0f0d18;
-      --bg2: #171425;
-      --a1: 255, 107, 74;
-      --a2: 139, 123, 255;
-      --ok: 62, 230, 168;
-      --surface: rgba(22, 19, 35, .86);
-      --card-bg: rgba(27, 23, 42, .94);
-      --border: rgba(255, 255, 255, .085);
-      --border2: rgba(255, 255, 255, .045);
-      --accent: #ff6b4a;
-      --accent2: #8b7bff;
-      --accent3: #ffc46b;
-      --red: #ff4d6d;
-      --green: #3ee6a8;
-      --gold: #ffc46b;
-      --text: #f4f0ff;
-      --text2: #bdb5da;
-      --muted: rgba(189, 181, 218, .62);
-      --r-sm: 10px;
-      --r-md: 16px;
-      --r-lg: 22px;
-      --grad-accent: linear-gradient(135deg, #ff8a5c 0%, #ff6b4a 45%, #e8476b 100%);
-      --plate: linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .012) 38%, rgba(0, 0, 0, .12) 100%);
-      --well: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .18));
-      --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.5'/></svg>");
-      --depth-1: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .45), 0 8px 18px -10px rgba(0, 0, 0, .7);
-      --depth-2: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 2px 4px rgba(0, 0, 0, .4), 0 22px 44px -18px rgba(0, 0, 0, .85);
-      --depth-3: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 0 rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .45), 0 36px 70px -24px rgba(0, 0, 0, .95);
-      --pressed: inset 0 2px 6px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .05);
-      --glow-accent: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(0, 0, 0, .22), 0 12px 24px -12px rgba(var(--a1), .9);
-      color-scheme: dark;
+      --font-display: var(--f-nom);
+      --font-body: var(--f-matn);
+      --font-mono: ui-monospace, Consolas, monospace;
+      --bg0: #0f1424;
+      --bg1: #182038;
+      --bg2: #182038;
+      --card-bg: #182038;
+      --border: #3a6a65;
+      --border2: #2e3757;
+      --accent: #f08a7d;
+      --accent2: #8fd3d6;
+      --accent3: #ffc98f;
+      --green: #6fd6a4;
+      --text: #f5f0ea;
+      --text2: #cfe0dc;
+      --muted: #b4b8cf;
     }
 
     html {
@@ -69,45 +51,14 @@
       color: var(--text);
       font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
-      background:
-        radial-gradient(1100px 650px at 0% -10%, rgba(var(--a1), .15), transparent 60%),
-        radial-gradient(900px 600px at 110% 0%, rgba(var(--a2), .16), transparent 62%),
-        linear-gradient(180deg, var(--bg1), var(--bg0)) fixed;
-      background-attachment: fixed;
+      background: var(--bg0);
     }
 
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background-image: var(--noise);
-      background-size: 160px;
-      opacity: .08;
-      mix-blend-mode: overlay;
-    }
 
-    body::after {
-      content: '';
-      position: fixed;
-      left: -20%;
-      right: -20%;
-      bottom: -10%;
-      height: 50vh;
-      z-index: 0;
-      pointer-events: none;
-      background-image: linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
-      background-size: 56px 56px;
-      transform: perspective(600px) rotateX(62deg);
-      transform-origin: bottom center;
-      -webkit-mask-image: linear-gradient(to top, #000, transparent 75%);
-      mask-image: linear-gradient(to top, #000, transparent 75%);
-    }
 
     ::selection {
-      background: rgba(var(--a1), .35);
-      color: #fff
+      background: var(--bg1);
+      color: var(--text)
     }
 
     :focus-visible {
@@ -132,11 +83,11 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: linear-gradient(180deg, rgba(20, 17, 32, .94), rgba(10, 9, 17, .96));
+      background: var(--bg1);
       border-right: 1px solid var(--border2);
-      box-shadow: inset -1px 0 0 rgba(255, 255, 255, .04), 18px 0 40px -20px rgba(0, 0, 0, .8);
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
+      
+      
+      
     }
 
     .brand {
@@ -149,17 +100,17 @@
       font-family: var(--font-display);
       font-size: .82rem;
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
       letter-spacing: -.01em;
     }
 
     .brand img {
       width: 36px;
       height: 36px;
-      border-radius: 11px;
+      border-radius: 10px;
       object-fit: cover;
-      background: var(--grad-accent);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 22px -8px rgba(var(--a1), .7);
+      background: var(--bg1);
+      
     }
 
     .nav {
@@ -177,7 +128,7 @@
       border: 0;
       background: transparent;
       color: var(--text2);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 12px 14px;
       text-align: left;
       cursor: pointer;
@@ -189,13 +140,13 @@
 
     .nav button:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, .045)
+      background: var(--bg1)
     }
 
     .nav button.active {
-      color: #fff;
-      background: linear-gradient(180deg, rgba(var(--a1), .22), rgba(var(--a1), .08));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(var(--a1), .28), 0 8px 20px -12px rgba(var(--a1), .8);
+      color: var(--qora);
+      background: var(--sariq);
+      
     }
 
     .nav button.active::before {
@@ -205,9 +156,9 @@
       top: 28%;
       bottom: 28%;
       width: 3px;
-      border-radius: 0 3px 3px 0;
-      background: var(--grad-accent);
-      box-shadow: 0 0 10px rgba(var(--a1), .8);
+      border-radius: 10px;
+      background: var(--red);
+      
     }
 
     /* ── Main ── */
@@ -226,11 +177,11 @@
       justify-content: space-between;
       gap: 14px;
       padding: 0 28px;
-      background: linear-gradient(180deg, rgba(17, 15, 27, .82), rgba(12, 10, 20, .72));
+      background: var(--bg1);
       border-bottom: 1px solid var(--border2);
-      box-shadow: 0 14px 30px -20px rgba(0, 0, 0, .9);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
+      
+      
+      
     }
 
     h1,
@@ -244,10 +195,7 @@
     h1 {
       font-size: 1.1rem;
       font-weight: 700;
-      background: linear-gradient(180deg, #fff, #d9d1ff);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+      
     }
 
     h2 {
@@ -272,10 +220,10 @@
     .panel,
     .table-wrap,
     .modal-card {
-      background: var(--plate), var(--card-bg);
+      background: var(--bg1);
       border: 1px solid var(--border);
-      border-radius: var(--r-md);
-      box-shadow: var(--depth-2);
+      border-radius: 10px;
+      
     }
 
     .grid {
@@ -292,44 +240,15 @@
       transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s;
     }
 
-    .stat::before {
-      content: '';
-      position: absolute;
-      right: -40px;
-      top: -40px;
-      width: 140px;
-      height: 140px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(var(--a1), .35), transparent 70%);
-      pointer-events: none;
-    }
 
-    .stat:nth-child(2)::before {
-      background: radial-gradient(circle, rgba(var(--a2), .4), transparent 70%)
-    }
 
-    .stat:nth-child(3)::before {
-      background: radial-gradient(circle, rgba(var(--ok), .3), transparent 70%)
-    }
 
-    .stat:nth-child(4)::before {
-      background: radial-gradient(circle, rgba(255, 196, 107, .35), transparent 70%)
-    }
 
-    .stat::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .3), transparent);
-    }
 
     @media (hover: hover) {
       .stat:hover {
         transform: translateY(-4px) rotateX(2deg);
-        box-shadow: var(--depth-3)
+        
       }
     }
 
@@ -338,10 +257,10 @@
       display: block;
       font-family: var(--font-display);
       font-size: 1.75rem;
-      font-weight: 800;
-      color: #fff;
+      font-weight: 600;
+      color: var(--text);
       margin-bottom: 6px;
-      text-shadow: 0 2px 0 rgba(0, 0, 0, .5);
+      
     }
 
     .stat span {
@@ -370,47 +289,47 @@
       align-items: center;
       justify-content: center;
       border: 1px solid var(--border);
-      background: var(--plate), var(--bg2);
+      background: var(--bg1);
       color: var(--text);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 16px;
       cursor: pointer;
       font-family: var(--font-body);
       font-size: .84rem;
       font-weight: 700;
       text-decoration: none;
-      box-shadow: var(--depth-1);
+      
       transition: transform .15s, box-shadow .15s, border-color .15s, filter .15s;
     }
 
     .btn:hover {
       transform: translateY(-1px);
-      border-color: rgba(var(--a1), .45);
-      box-shadow: var(--depth-2)
+      border-color: var(--border);
+      
     }
 
     .btn:active {
       transform: translateY(1px);
-      box-shadow: var(--pressed)
+      
     }
 
     .btn.primary {
-      background: var(--grad-accent);
+      background: var(--red);
       border-color: transparent;
-      color: #fff;
-      box-shadow: var(--glow-accent)
+      color: var(--qora);
+      
     }
 
     .btn.primary:hover {
-      filter: brightness(1.06);
-      box-shadow: var(--glow-accent)
+      background: var(--red-d);
+      
     }
 
     .btn.danger,
     .danger {
-      background: linear-gradient(180deg, rgba(255, 77, 109, .2), rgba(255, 77, 109, .1));
-      border-color: rgba(255, 77, 109, .4);
-      color: #ff8da1
+      background: var(--pushti);
+      border-color: var(--border);
+      color: var(--qora)
     }
 
     .small {
@@ -425,14 +344,14 @@
     textarea {
       width: 100%;
       border: 1px solid var(--border);
-      background: var(--well), var(--bg1);
+      background: var(--bg1);
       color: var(--text);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 11px 13px;
       font-family: var(--font-body);
       font-size: .88rem;
       outline: none;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .04);
+      
       transition: border-color .15s, box-shadow .15s;
     }
 
@@ -443,14 +362,14 @@
 
     input::placeholder,
     textarea::placeholder {
-      color: rgba(189, 181, 218, .4)
+      color: var(--text)
     }
 
     input:focus,
     select:focus,
     textarea:focus {
-      border-color: rgba(var(--a1), .55);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5), 0 0 0 4px rgba(var(--a1), .12)
+      border-color: var(--border);
+      
     }
 
     textarea {
@@ -491,15 +410,15 @@
     details.advanced {
       grid-column: 1/-1;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--well);
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, .4);
+      border-radius: 10px;
+      background: var(--bg1);
+      
       padding: 14px
     }
 
     details.advanced summary {
       cursor: pointer;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--accent3)
     }
 
@@ -548,13 +467,13 @@
     th {
       position: sticky;
       top: 0;
-      background: linear-gradient(180deg, #1d1930, #17142a);
+      background: var(--bg1);
       color: var(--muted);
       font-size: .68rem;
-      font-weight: 800;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: .1em;
-      box-shadow: inset 0 -1px 0 var(--border);
+      
     }
 
     tbody tr {
@@ -562,7 +481,7 @@
     }
 
     tbody tr:hover {
-      background: rgba(255, 255, 255, .03)
+      background: var(--bg1)
     }
 
     td {
@@ -578,10 +497,10 @@
       width: 44px;
       height: 60px;
       object-fit: cover;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--bg2);
       border: 1px solid var(--border);
-      box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .8)
+      
     }
 
     .actions {
@@ -590,18 +509,18 @@
     }
 
     .notice {
-      background: linear-gradient(180deg, rgba(255, 196, 107, .14), rgba(255, 196, 107, .06));
-      border: 1px solid rgba(255, 196, 107, .32);
-      color: var(--accent3);
+      background: var(--sariq);
+      border: 1px solid var(--border);
+      color: var(--qora);
       padding: 13px 15px;
-      border-radius: 14px;
+      border-radius: 10px;
       font-weight: 700;
-      box-shadow: var(--depth-1)
+      
     }
 
     .notice a {
       color: var(--accent);
-      font-weight: 900
+      font-weight: 700
     }
 
     /* ── Modal ── */
@@ -613,9 +532,9 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(5, 4, 9, .72);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px)
+      background: rgb(37 38 46 / .6);
+      
+      
     }
 
     .modal.open {
@@ -627,9 +546,9 @@
       max-height: 92vh;
       overflow: auto;
       padding: 22px;
-      border-radius: var(--r-lg);
-      background: var(--plate), linear-gradient(160deg, #1c182d, #100e1a);
-      box-shadow: var(--depth-3), 0 0 0 1px rgba(0, 0, 0, .6);
+      border-radius: 10px;
+      background: var(--bg1);
+      
       animation: softRise .25s ease both;
     }
 
@@ -643,18 +562,18 @@
     .x {
       width: 36px;
       height: 36px;
-      border-radius: 11px;
-      background: var(--plate), var(--bg2);
+      border-radius: 10px;
+      background: var(--bg1);
       border: 1px solid var(--border);
       color: var(--text2);
       font-size: 1.3rem;
       cursor: pointer;
-      box-shadow: var(--depth-1)
+      
     }
 
     .x:hover {
-      border-color: rgba(var(--a1), .5);
-      color: #fff
+      border-color: var(--border);
+      color: var(--text)
     }
 
     .poster-grid {
@@ -665,20 +584,20 @@
 
     .poster-choice {
       border: 1px solid var(--border);
-      background: var(--plate), var(--card-bg);
-      border-radius: 14px;
+      background: var(--bg1);
+      border-radius: 10px;
       overflow: hidden;
       cursor: pointer;
       text-align: left;
       color: var(--text);
       font-family: var(--font-body);
-      box-shadow: var(--depth-2);
+      
       transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, border-color .22s
     }
 
     .poster-choice:hover {
-      border-color: rgba(var(--a1), .5);
-      box-shadow: var(--depth-3);
+      border-color: var(--border);
+      
       transform: translateY(-4px)
     }
 
@@ -693,7 +612,7 @@
     .poster-choice div {
       padding: 10px;
       font-size: .78rem;
-      font-weight: 800
+      font-weight: 600
     }
 
     .poster-choice span {
@@ -710,8 +629,8 @@
       grid-column: 1/-1;
       padding: 10px;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--well)
+      border-radius: 10px;
+      background: var(--bg1)
     }
 
     .selected-poster.show {
@@ -722,20 +641,17 @@
       width: 46px;
       height: 62px;
       object-fit: cover;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--border)
     }
 
     .season-link {
       grid-column: 1/-1;
       border: 1px solid var(--border);
-      background:
-        radial-gradient(320px 140px at 0% 0%, rgba(var(--a1), .14), transparent 70%),
-        radial-gradient(320px 140px at 100% 100%, rgba(var(--a2), .14), transparent 70%),
-        var(--bg1);
-      border-radius: 16px;
+      background: var(--bg1);
+      border-radius: 10px;
       padding: 14px;
-      box-shadow: var(--depth-1);
+      
       animation: softRise .28s ease both;
     }
 
@@ -748,7 +664,7 @@
     }
 
     .season-link-head b {
-      color: #fff;
+      color: var(--text);
       font-family: var(--font-display);
       font-size: .8rem
     }
@@ -760,9 +676,9 @@
       gap: 10px;
       margin-top: 10px;
       padding: 10px;
-      border: 1px solid rgba(var(--ok), .3);
-      border-radius: 12px;
-      background: rgba(var(--ok), .08);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #d3ecdf;
       color: var(--text2)
     }
 
@@ -786,21 +702,21 @@
 
     .season-choice {
       border: 1px solid var(--border);
-      background: var(--plate), var(--bg2);
+      background: var(--bg1);
       color: var(--text);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px;
       text-align: left;
       cursor: pointer;
       font-family: var(--font-body);
-      box-shadow: var(--depth-1);
+      
       transition: transform .18s, border-color .18s, box-shadow .18s
     }
 
     .season-choice:hover {
       transform: translateY(-2px);
-      border-color: rgba(var(--a1), .5);
-      box-shadow: var(--depth-2)
+      border-color: var(--border);
+      
     }
 
     .season-choice span {
@@ -838,11 +754,9 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background:
-        radial-gradient(600px 400px at 50% 30%, rgba(var(--a1), .18), transparent 70%),
-        rgba(8, 7, 13, .7);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px)
+      background: var(--paper);
+      
+      
     }
 
     .access-lock.show {
@@ -852,26 +766,16 @@
     .access-card {
       position: relative;
       width: min(460px, 100%);
-      background: var(--plate), linear-gradient(160deg, #1d1930, #110e1c);
+      background: var(--bg1);
       border: 1px solid var(--border);
-      border-radius: 24px;
+      border-radius: 10px;
       padding: 28px;
       text-align: center;
-      box-shadow: var(--depth-3), 0 30px 80px -30px rgba(var(--a1), .45);
+      
       overflow: hidden;
       animation: softRise .3s ease both;
     }
 
-    .access-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: var(--noise);
-      background-size: 160px;
-      opacity: .1;
-      mix-blend-mode: overlay;
-      pointer-events: none
-    }
 
     .access-card .form-grid {
       grid-template-columns: 1fr
@@ -899,10 +803,6 @@
 
     /* ── Mobil ── */
     @media(max-width:820px) {
-      body::after {
-        height: 36vh;
-        background-size: 40px 40px
-      }
 
       .side {
         position: sticky;
@@ -981,6 +881,18 @@
         max-width: none
       }
     }
+  
+    /* Genga stoli: panelga xos */
+    .btn.primary { color: #fff; }
+    .btn, .panel, .table-wrap, .modal-card, .stat, .access-card, input, select, textarea { border-width: 1.5px; }
+    .btn:hover { background: var(--blue-l); } .btn.primary:hover { background: var(--red-d); } .btn.danger:hover { background: #ffaebd; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: 0; }
+    h1 { font-size: 1.5rem; font-weight: 400; } h2, .brand, .stat b, .season-link-head b { font-weight: 400; }
+    .stat b { font-size: 2.6rem; line-height: 1.1; } .stat span, th { text-transform: none; letter-spacing: 0; font-size: .9rem; }
+    label, .muted { font-size: .92rem; } td { font-size: .95rem; } .btn { min-height: 42px; font-size: .92rem; } .small { min-height: 36px; }
+    input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--red); } label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 10px; }
+    :focus-visible { outline: 3px solid var(--blue); }
+    .notice a { color: var(--ink); } .access-card { padding-top: 44px; background: var(--sheet) var(--teshik) center 12px no-repeat; }
   </style>
 </head>
 
@@ -1209,6 +1121,10 @@
             <option>16+</option>
             <option>18+</option>
           </select></label>
+        <label>Ilovada (Android/Windows)<select id="ilovasiz">
+            <option value="0">Ko'rinadi</option>
+            <option value="1">Yashirin (faqat bot va sayt)</option>
+          </select></label>
         <details class="advanced">
           <summary>Backend sozlamalari</summary>
           <div class="advanced-grid">
@@ -1317,7 +1233,7 @@
     async function loadAppLinks() { try { const d = await api('/api/app-links'); qs('#linkPlay').checked = d.play; qs('#linkMsStore').checked = d.msstore; } catch (e) { showNotice(e.message); } }
     async function saveAppLinks() { try { const d = await api('/api/admin/app-links', { method: 'POST', body: JSON.stringify({ play: qs('#linkPlay').checked, msstore: qs('#linkMsStore').checked }) }); qs('#linkPlay').checked = d.play; qs('#linkMsStore').checked = d.msstore; showNotice('Do‘kon holati saqlandi'); } catch (e) { alert(e.message); await loadAppLinks(); } }
     async function loadStats() { try { const d = await api('/api/admin/stats'); qs('#stUsers').textContent = d.users; qs('#stAnimes').textContent = d.animes; qs('#stEpisodes').textContent = d.eps; qs('#stVip').textContent = d.vip; showNotice(''); loadAppLinks(); } catch (e) { showNotice(e.message); } }
-    async function loadAnimes() { const q = encodeURIComponent(qs('#animeSearch')?.value || ''); try { const d = await api('/api/admin/animes?q=' + q); animes = d.animes || []; qs('#animeRows').innerHTML = animes.map(a => { const epBtn = a.add_episode_url ? `<a class="btn small primary" href="${esc(a.add_episode_url)}" target="_blank" rel="noopener">Qism qo'shish</a>` : ''; return `<tr><td>${a.id}</td><td>${a.rams_url ? `<img src="${a.rams_url}" onerror="this.outerHTML='<span class=&quot;muted&quot;>Poster yo‘q</span>'">` : '<span class="muted">Poster yo‘q</span>'}</td><td><b>${esc(a.nom)}</b><div class="muted">${esc(a.nom_en || '')}</div></td><td>${esc(a.janri || '')}</td><td>${esc(a.yili || '')}</td><td>${esc(a.aniType || '')}</td><td>${a.ep_count}</td><td><div class="actions">${epBtn}<button class="btn small" onclick="openCategory(${a.id})">Kategoriya</button><button class="btn small" onclick="editAnime(${a.id})">Edit</button><button class="btn small danger" onclick="deleteAnime(${a.id})">Delete</button></div></td></tr>`; }).join('') || '<tr><td colspan="8">Anime topilmadi</td></tr>'; } catch (e) { qs('#animeRows').innerHTML = '<tr><td colspan="8">' + esc(e.message) + '</td></tr>'; } }
+    async function loadAnimes() { const q = encodeURIComponent(qs('#animeSearch')?.value || ''); try { const d = await api('/api/admin/animes?q=' + q); animes = d.animes || []; qs('#animeRows').innerHTML = animes.map(a => { const epBtn = a.add_episode_url ? `<a class="btn small primary" href="${esc(a.add_episode_url)}" target="_blank" rel="noopener">Qism qo'shish</a>` : ''; return `<tr><td>${a.id}</td><td>${a.rams_url ? `<img src="${a.rams_url}" onerror="this.outerHTML='<span class=&quot;muted&quot;>Poster yo‘q</span>'">` : '<span class="muted">Poster yo‘q</span>'}</td><td><b>${esc(a.nom)}</b><div class="muted">${esc(a.nom_en || '')}${a.ilovasiz ? ' 🚫📱 ilovasiz' : ''}</div></td><td>${esc(a.janri || '')}</td><td>${esc(a.yili || '')}</td><td>${esc(a.aniType || '')}</td><td>${a.ep_count}</td><td><div class="actions">${epBtn}<button class="btn small" onclick="openCategory(${a.id})">Kategoriya</button><button class="btn small" onclick="editAnime(${a.id})">Edit</button><button class="btn small danger" onclick="deleteAnime(${a.id})">Delete</button></div></td></tr>`; }).join('') || '<tr><td colspan="8">Anime topilmadi</td></tr>'; } catch (e) { qs('#animeRows').innerHTML = '<tr><td colspan="8">' + esc(e.message) + '</td></tr>'; } }
     async function loadUsers() { try { const d = await api('/api/admin/users'); qs('#userRows').innerHTML = (d.users || []).map(u => `<tr><td>${u.user_id}</td><td>${esc(u.status)}</td><td>${u.pul}</td><td>${u.pul2}</td><td>${u.odam}</td><td>${esc(u.ban)}</td></tr>`).join('') || '<tr><td colspan="6">Foydalanuvchi yo‘q</td></tr>'; } catch (e) { qs('#userRows').innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>'; } }
     function openAnimeForm() { qs('#animeForm').reset(); qs('#animeId').value = ''; qs('#poster_url').value = ''; clearSeasonLink(); renderSelectedPoster(null); qs('#formTitle').textContent = 'Anime qo‘shish'; qs('#qismi').value = '0'; qs('#davlat').value = 'Yaponiya'; qs('#tili').value = 'O‘zbek'; qs('#season_number').value = '1'; qs('#animeModal').classList.add('open'); }
     function closeAnimeForm() { qs('#animeModal').classList.remove('open'); }
@@ -1326,8 +1242,8 @@
     function openCategory(id) { const a = animes.find(x => x.id === id); if (!a) return; qs('#catId').value = id; qs('#categoryTitle').textContent = 'Kategoriya: ' + a.nom; fillSelect(qs('#catAniType'), 'aniType', a.aniType); fillSelect(qs('#catYosh'), 'yosh_toifa', a.yosh_toifa); qs('#catJanri').value = a.janri || ''; qs('#categoryModal').classList.add('open'); }
     function closeCategory() { qs('#categoryModal').classList.remove('open'); }
     async function saveCategory(ev) { ev.preventDefault(); const id = qs('#catId').value; const body = { aniType: qs('#catAniType').value, janri: qs('#catJanri').value.trim(), yosh_toifa: qs('#catYosh').value }; try { await api('/api/admin/animes/' + id + '/category', { method: 'PATCH', body: JSON.stringify(body) }); closeCategory(); showNoticeHtml(`Anime <b>${esc(id)}</b> kategoriyasi saqlandi.`); await loadAnimes(); } catch (e) { alert(e.message); } }
-    function editAnime(id) { const a = animes.find(x => x.id === id); if (!a) return; openAnimeForm(); qs('#formTitle').textContent = 'Anime tahrirlash'; for (const k of ['id', 'nom', 'nom_en', 'rams', 'qismi', 'davlat', 'tili', 'yili', 'janri', 'aniType', 'fandub', 'yosh_toifa', 'kanal', 'tavsif', 'filler_info', 'filler_image']) { const el = qs('#' + (k === 'id' ? 'animeId' : k)); if (el) el.value = a[k] || ''; } qs('#season_number').value = a.season_number || 1; if (a.season_group_id && Number(a.season_group_id) !== Number(a.id)) { const main = animes.find(x => Number(x.id) === Number(a.season_group_id)); chooseSeasonAnime(main || { id: a.season_group_id, nom: 'Boglangan anime', nom_en: '' }); } }
-    async function saveAnime(ev) { ev.preventDefault(); const id = qs('#animeId').value; const body = {}; for (const k of ['nom', 'nom_en', 'rams', 'qismi', 'davlat', 'tili', 'yili', 'janri', 'aniType', 'fandub', 'yosh_toifa', 'kanal', 'tavsif', 'filler_info', 'filler_image', 'poster_url', 'link_season_id', 'season_number']) body[k] = qs('#' + k).value.trim(); try { const d = await api(id ? '/api/admin/animes/' + id : '/api/admin/animes', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }); closeAnimeForm(); const m = d.meta || {}; const animeCode = d.id || id; const codeText = animeCode ? `Anime kodi: <b>${esc(animeCode)}</b>. ` : ''; const seasonText = m.season_linked ? ` Linkseason: <b>${esc(m.season_number)}-fasl</b>.` : ''; const link = d.add_episode_url ? ` <a href="${d.add_episode_url}" target="_blank" rel="noopener">Botda qism qo'shish</a>` : ''; showNoticeHtml(`${codeText}Saqlash tayyor: poster=${esc(m.poster_source || 'manual')}, tavsif=${esc(m.tavsif_source || 'manual')}.${seasonText}${link}`); await loadStats(); await loadAnimes(); } catch (e) { alert(e.message); } }
+    function editAnime(id) { const a = animes.find(x => x.id === id); if (!a) return; openAnimeForm(); qs('#formTitle').textContent = 'Anime tahrirlash'; for (const k of ['id', 'nom', 'nom_en', 'rams', 'qismi', 'davlat', 'tili', 'yili', 'janri', 'aniType', 'fandub', 'yosh_toifa', 'kanal', 'tavsif', 'filler_info', 'filler_image']) { const el = qs('#' + (k === 'id' ? 'animeId' : k)); if (el) el.value = a[k] || ''; } qs('#ilovasiz').value = a.ilovasiz ? '1' : '0'; qs('#season_number').value = a.season_number || 1; if (a.season_group_id && Number(a.season_group_id) !== Number(a.id)) { const main = animes.find(x => Number(x.id) === Number(a.season_group_id)); chooseSeasonAnime(main || { id: a.season_group_id, nom: 'Boglangan anime', nom_en: '' }); } }
+    async function saveAnime(ev) { ev.preventDefault(); const id = qs('#animeId').value; const body = {}; for (const k of ['nom', 'nom_en', 'rams', 'qismi', 'davlat', 'tili', 'yili', 'janri', 'aniType', 'fandub', 'yosh_toifa', 'kanal', 'tavsif', 'filler_info', 'filler_image', 'ilovasiz', 'poster_url', 'link_season_id', 'season_number']) body[k] = qs('#' + k).value.trim(); try { const d = await api(id ? '/api/admin/animes/' + id : '/api/admin/animes', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }); closeAnimeForm(); const m = d.meta || {}; const animeCode = d.id || id; const codeText = animeCode ? `Anime kodi: <b>${esc(animeCode)}</b>. ` : ''; const seasonText = m.season_linked ? ` Linkseason: <b>${esc(m.season_number)}-fasl</b>.` : ''; const link = d.add_episode_url ? ` <a href="${d.add_episode_url}" target="_blank" rel="noopener">Botda qism qo'shish</a>` : ''; showNoticeHtml(`${codeText}Saqlash tayyor: poster=${esc(m.poster_source || 'manual')}, tavsif=${esc(m.tavsif_source || 'manual')}.${seasonText}${link}`); await loadStats(); await loadAnimes(); } catch (e) { alert(e.message); } }
     async function searchPosters() { const q = (qs('#nom_en').value || qs('#nom').value || '').trim(); if (!q) { alert('Avval inglizcha nom yoki anime nomini kiriting.'); return; } qs('#posterResults').innerHTML = '<div class="muted">Qidirilmoqda...</div>'; qs('#posterModal').classList.add('open'); try { const d = await api('/api/admin/anilist/posters?q=' + encodeURIComponent(q)); posterChoices = d.posters || []; qs('#posterResults').innerHTML = posterChoices.map((p, i) => `<button class="poster-choice" onclick="choosePosterIndex(${i})"><img src="${p.poster_url}" alt=""><div>${esc(p.title)}<span>${esc(p.year || '')} ${esc(p.romaji || '')}</span></div></button>`).join('') || '<div class="muted">Poster topilmadi. Nomni aniqroq kiriting.</div>'; } catch (e) { qs('#posterResults').innerHTML = '<div class="muted">' + esc(e.message) + '</div>'; } }
     function choosePosterIndex(i) { const p = posterChoices[i]; if (p) choosePoster(p); }
     function choosePoster(p) { qs('#poster_url').value = p.poster_url || ''; if (p.english) qs('#nom_en').value = p.english; if (!qs('#nom').value && p.title) qs('#nom').value = p.title; renderSelectedPoster(p); closePosterModal(); }

@@ -1,0 +1,50 @@
+/* Shom: umumiy uslub (barcha sahifalar). Ranglar bosh ekrandagi rasmdan: tungi osmon, chiroq nuri, shom bulutlari, feruza gumbaz. */
+:root {
+  --paper: #0f1424; --tun: #0a0e1b; --sheet: #182038; --ink: #f5f0ea; --ink2: #b4b8cf; --line: #2e3757; --qora: #141226;
+  --blue: #8fd3d6; --blue-l: #222c4c; --red: #f08a7d; --red-d: #f6a596; --sariq: #ffc98f; --pushti: #e9a0ad; --yashil: #2c7d7a;
+  --f-nom: 'El Messiri', 'Golos Text', sans-serif;
+  --f-matn: 'Golos Text', 'Segoe UI', system-ui, sans-serif;
+  --chiq: cubic-bezier(.2, .8, .2, 1);
+  --soya: 0 18px 50px -18px rgb(4 6 16 / .7);
+  color-scheme: dark;
+}
+/* Yorug' yuzadagi ranglar */
+.qayd, .rf-success { --ink: #141226; --ink2: #4a4560; --line: #141226; --sheet: #fff6ea; --blue-l: #fff; --blue: #1c5563; --red: #9a2f34; color: var(--ink); }
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scrollbar-gutter: stable; background: var(--paper); -webkit-text-size-adjust: 100%; scrollbar-color: var(--line) transparent; }
+body { background: var(--paper); color: var(--ink); font: 400 1rem/1.6 var(--f-matn); -webkit-font-smoothing: antialiased; }
+img, svg, canvas, video { display: block; max-width: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+a { color: var(--blue); text-underline-offset: .2em; }
+h1, h2, h3 { font-family: var(--f-nom); font-weight: 600; line-height: 1.04; letter-spacing: -.015em; text-wrap: balance; }
+::selection { background: var(--sariq); color: var(--qora); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.ic { width: 1.35em; height: 1.35em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tugma: ustiga kelganda chiroqdek yorishadi */
+.tugma {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55em; min-height: 48px; padding: .55em 1.5em;
+  background: var(--sariq); color: var(--qora); border: 0; border-radius: 14px; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background .3s, box-shadow .3s, scale .2s;
+}
+.tugma:is(:hover, :focus-visible) { background: #ffd9ae; box-shadow: 0 6px 34px -6px rgb(255 201 143 / .55); }
+.tugma:active { scale: .97; }
+.tugma.ikkinchi { background: rgb(24 32 56 / .82); color: var(--ink); } .tugma.ikkinchi:is(:hover, :focus-visible) { background: var(--blue-l); box-shadow: none; }
+.tugma:disabled { background: var(--sheet); color: var(--ink2); cursor: progress; }
+.havola { font-weight: 700; }
+
+/* Yuklanish: sekin yonib o'chadigan chiroq */
+.spinner { width: 16px; height: 16px; margin: 14px auto 24px; border-radius: 50%; background: var(--sariq); box-shadow: 0 0 26px 7px rgb(255 201 143 / .45); animation: chiroq 1.1s ease-in-out infinite alternate; }
+@keyframes chiroq { from { opacity: .3; scale: .7; } }
+
+/* Sahifadan sahifaga: kinodagi kabi sekin almashish */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: .45s; }
+::view-transition-new(root) { animation: shom-kel .45s ease both; } ::view-transition-old(root) { animation: shom-ket .3s ease both; }
+@keyframes shom-kel { from { opacity: 0; } } @keyframes shom-ket { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

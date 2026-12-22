@@ -26,9 +26,19 @@ AI_MODEL_COOLDOWN_SECONDS = int(os.getenv("AI_MODEL_COOLDOWN_SECONDS", "600"))
 AI_MAX_MODEL_ATTEMPTS = int(os.getenv("AI_MAX_MODEL_ATTEMPTS", "4"))
 
 # --- AI chat: kunlik bepul urinishlar ---
-AI_DAILY_LIMIT = max(1, int(os.getenv("AI_DAILY_LIMIT", "5")))
-AI_QUOTA_TZ_OFFSET = int(os.getenv("AI_QUOTA_TZ_OFFSET", "5"))  # Toshkent (UTC+5)
-AI_IP_DAILY_GUARD = int(os.getenv("AI_IP_DAILY_GUARD", "60"))
+AI_DAILY_LIMIT = 20
+AI_QUOTA_TZ_OFFSET = 5  # Toshkent (UTC+5)
+AI_IP_DAILY_GUARD = 60
+
+# --- Yuminaning ovozi (Gemini TTS). Kalit bo'sh bo'lsa brauzerning o'z ovozi ishlaydi ---
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+# Suhbatda Gemini faqat zaxira: bepul modellarning hammasi javob bermagandagina ishlaydi. 0 bo'lsa suhbatda umuman ishlatilmaydi
+GEMINI_CHAT_MODEL = "gemini-3.5-flash-lite"
+GEMINI_CHAT_DAILY = 100  # butun sayt va bot uchun kunlik so'rovlar
+GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts"
+GEMINI_TTS_VOICE = "Leda"
+GEMINI_TTS_DAILY = 300  # butun sayt uchun kunlik chegara: yangi ovozlar va eshitilgan gaplar alohida sanaladi
+GEMINI_STT_MODEL = "gemini-transcribe-1"  # o'zbekcha gapni matnga aylantirish
 WEB_PUBLIC_ORIGIN = os.getenv("WEB_PUBLIC_ORIGIN", "").rstrip("/")
 WEB_SESSION_TTL_HOURS = int(os.getenv("WEB_SESSION_TTL_HOURS", "24"))
 WEB_RATE_LIMIT_PER_MIN = int(os.getenv("WEB_RATE_LIMIT_PER_MIN", "180"))
@@ -60,6 +70,11 @@ MAIN_BOT_USERNAME   = os.getenv("BOT_USERNAME", "")            # Asosiy bot user
 GOOGLE_CLIENT_ID     = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 GOOGLE_REDIRECT_URI  = os.getenv("GOOGLE_REDIRECT_URI", "")  # https://yoursite.railway.app/callback
+
+# TezCheck (Click/Payme) — VIP to'lovi. Kalit va kassa bo'sh bo'lsa VIP eskicha, chek orqali ishlaydi
+TEZCHECK_API_KEY        = os.getenv("TEZCHECK_API_KEY", "").strip()
+TEZCHECK_CASH_DESK      = os.getenv("TEZCHECK_CASH_DESK", "").strip()       # cdk_...
+TEZCHECK_WEBHOOK_SECRET = os.getenv("TEZCHECK_WEBHOOK_SECRET", "").strip()  # whsec_...
 
 # Firebase (sayt + Flutter ilova uchun umumiy backend)
 FIREBASE_PROJECT_ID  = os.getenv("FIREBASE_PROJECT_ID", "animebot-uz")

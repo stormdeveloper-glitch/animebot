@@ -32,7 +32,7 @@ from config import (
     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI,
     SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REDIRECT_URI,
     ANILIST_CLIENT_ID, ANILIST_CLIENT_SECRET, ANILIST_REDIRECT_URI,
-    AI_DAILY_LIMIT, AI_QUOTA_TZ_OFFSET, AI_IP_DAILY_GUARD,
+    AI_DAILY_LIMIT, AI_QUOTA_TZ_OFFSET, AI_IP_DAILY_GUARD, GEMINI_API_KEY,
     WEB_PUBLIC_ORIGIN, WEB_SESSION_TTL_HOURS,
     WEB_RATE_LIMIT_PER_MIN, WEB_API_RATE_LIMIT_PER_MIN,
     WEB_MEDIA_RATE_LIMIT_PER_MIN, WEB_MAX_CONCURRENT_REQUESTS,
@@ -43,6 +43,8 @@ from database import ensure_ai_tables_sqlite
 from utils.ai_assistant import chat_with_ai, generate_anime_tavsif
 from utils.anime_title import find_anilist_match
 from utils.ai_provider import chat_completion, last_used
+from utils.ovoz import ovoz_matni, ovoz_yasa, ovozdan_matn
+from utils import tezcheck
 
 WEBAPP_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_ADMIN_MEDIA_CHAT_ID = os.getenv("WEB_ADMIN_MEDIA_CHAT_ID", os.getenv("SUPER_ADMIN_ID", "")).strip()
@@ -507,8 +509,8 @@ def _public_origin(request: web.Request) -> str:
 
 @web.middleware
 async def traffic_guard_middleware(request: web.Request, handler):
-    # Klon bot webhooklari Telegram'dan keladi va sir bilan tekshiriladi
-    if request.path.startswith("/tg/clone/"):
+    # Klon bot va TezCheck webhooklari sir/imzo bilan tekshiriladi; limitga tushsa hodisa yo'qoladi
+    if request.path.startswith(("/tg/clone/", "/webhooks/tezcheck")):
         return await handler(request)
     if _is_suspicious_request(request):
         return web.Response(status=404, text="Not found")
@@ -538,7 +540,7 @@ async def traffic_guard_middleware(request: web.Request, handler):
         if path.startswith(("/media/", "/events", "/api/app/stream/")):
             return await handler(request)
         timeout_seconds = max(1, WEB_REQUEST_TIMEOUT_SECONDS)
-        if path == "/api/ai/chat":
+        if path in ("/api/ai/chat", "/api/ai/ovoz", "/api/ai/eshit"):
             # AI bepul modellar havzasi va tool loop uchun ko'proq vaqt kerak.
             timeout_seconds = max(timeout_seconds, 100)
         try:
@@ -567,6 +569,10 @@ async def security_headers_middleware(request: web.Request, handler):
         response = await handler(request)
     except web.HTTPException as ex:
         response = ex
+    # Brauzerda ochilgan sahifa topilmasa yoki yopiq bo'lsa; API, rasm va video javoblari o'zgarmaydi
+    if (response.status in (403, 404) and request.method == "GET" and not request.path.startswith("/api/")
+            and "text/html" in request.headers.get("Accept", "")):
+        response = _xato_sahifa(str(response.status), response.status)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -1067,12 +1073,22 @@ async def anime_media_info(request):
 
 # Play'dagi ilova 18+ toifadagi animelarni olmaydi (sayt va bot uchun o'zgarmaydi)
 _NOT_ADULT = "COALESCE(a.yosh_toifa,'') <> '18+'"
+# Admin "ilovasiz" deb belgilagan anime/kino: bot va saytda bor, Android va Windows ilovalarida yo'q
+_IN_APP = "COALESCE(a.ilovasiz,0) = 0"
+
+
+def _is_app_request(request) -> bool:
+    """Windows ilovasi sayt bilan bir xil API'ni ishlatadi, uni Dart HTTP klientining User-Agent'i ajratadi."""
+    # shortcut: User-Agent'ni soxtalashtirsa bo'ladi, bu himoya emas; kerak bo'lsa ilovaga alohida header qo'shiladi
+    return request.path.startswith("/api/app/") or request.headers.get("User-Agent", "").startswith("Dart/")
 
 
 async def api_animes(request):
     try:
         search = request.rel_url.query.get("q", "").strip()
-        adult_sql = f" AND {_NOT_ADULT}" if request.path.startswith("/api/app/") else ""
+        app_sql = f" AND {_NOT_ADULT}" if request.path.startswith("/api/app/") else ""
+        if _is_app_request(request):
+            app_sql += f" AND {_IN_APP}"
         async with aiosqlite.connect(DB_PATH) as db:
             if search:
                 words = search.split()
@@ -1087,7 +1103,7 @@ async def api_animes(request):
                            COALESCE(a.filler_info,'') as filler_info
                     FROM animelar a
                     LEFT JOIN anime_datas d ON d.id = a.id
-                    WHERE {conditions}{adult_sql}
+                    WHERE {conditions}{app_sql}
                     GROUP BY a.id ORDER BY a.qidiruv DESC LIMIT 200
                 """
             else:
@@ -1101,7 +1117,7 @@ async def api_animes(request):
                            COALESCE(a.filler_info,'') as filler_info
                     FROM animelar a
                     LEFT JOIN anime_datas d ON d.id = a.id
-                    WHERE 1=1{adult_sql}
+                    WHERE 1=1{app_sql}
                     GROUP BY a.id ORDER BY a.id DESC LIMIT 500
                 """
             async with db.execute(query, params) as cursor:
@@ -1196,9 +1212,10 @@ async def api_episode_preview(request):
 async def api_episodes(request):
     """Anime barcha qismlari ro'yxatini qaytaradi."""
     anime_id = request.match_info["anime_id"]
+    app_sql = f"AND EXISTS (SELECT 1 FROM animelar a WHERE a.id=d.id AND {_IN_APP})" if _is_app_request(request) else ""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
-            "SELECT data_id, qism, file_id FROM anime_datas WHERE id=? ORDER BY qism ASC",
+            f"SELECT d.data_id, d.qism, d.file_id FROM anime_datas d WHERE d.id=? {app_sql} ORDER BY d.qism ASC",
             (anime_id,)
         ) as c:
             rows = await c.fetchall()
@@ -1229,7 +1246,7 @@ async def api_app_episodes(request):
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             f"SELECT d.data_id, d.qism, d.file_id FROM anime_datas d JOIN animelar a ON a.id = d.id "
-            f"WHERE d.id=? AND {_NOT_ADULT} ORDER BY d.qism ASC",
+            f"WHERE d.id=? AND {_NOT_ADULT} AND {_IN_APP} ORDER BY d.qism ASC",
             (request.match_info["anime_id"],)
         ) as c:
             rows = await c.fetchall()
@@ -1279,7 +1296,7 @@ async def api_app_stream(request):
     """Ilova uchun qism stream'i (app_guard tekshiradi)."""
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(f"SELECT d.file_id FROM anime_datas d JOIN animelar a ON a.id = d.id "
-                              f"WHERE d.data_id=? AND {_NOT_ADULT}",
+                              f"WHERE d.data_id=? AND {_NOT_ADULT} AND {_IN_APP}",
                               (request.match_info["data_id"],)) as c:
             row = await c.fetchone()
     if not row:
@@ -1980,6 +1997,8 @@ async def _prepare_admin_anime_payload(body: dict, *, existing_rams: str = "") -
         "filler_info": _clean_text(body.get("filler_info")),
         "filler_image": _clean_text(body.get("filler_image")),
     }
+    if "ilovasiz" in body:  # eski (keshdagi) admin sahifa yubormasa, belgi o'zgarmaydi
+        values["ilovasiz"] = int(str(body["ilovasiz"]) in {"1", "True"})
     meta = {"poster_source": "manual" if values["rams"] else "", "poster_url": "", "poster_file_id": ""}
     if not values["nom"]:
         raise ValueError("Anime nomi majburiy")
@@ -2190,7 +2209,7 @@ async def api_admin_animes(request):
                COALESCE(a.liklar,0), COALESCE(a.desliklar,0), a.tavsif, a.nom_en,
                COALESCE(a.yosh_toifa,'Barcha yoshlar'), COALESCE(a.season_group_id,a.id),
                COALESCE(a.season_number,1), COALESCE(a.filler_info,''), COALESCE(a.filler_image,''),
-               COUNT(d.data_id) as ep_count
+               COUNT(d.data_id) as ep_count, COALESCE(a.ilovasiz,0)
         FROM animelar a
         LEFT JOIN anime_datas d ON d.id=a.id
         {where}
@@ -2205,7 +2224,7 @@ async def api_admin_animes(request):
         "id", "nom", "rams", "qismi", "davlat", "tili", "yili", "janri",
         "qidiruv", "sana", "aniType", "fandub", "kanal", "liklar", "desliklar",
         "tavsif", "nom_en", "yosh_toifa", "season_group_id", "season_number",
-        "filler_info", "filler_image", "ep_count"
+        "filler_info", "filler_image", "ep_count", "ilovasiz"
     ]
     animes = []
     for row in rows:
@@ -2239,14 +2258,14 @@ async def api_admin_create_anime(request):
         await db.execute("""
             INSERT INTO animelar (
                 nom, rams, qismi, davlat, tili, yili, janri, qidiruv, sana,
-                aniType, fandub, kanal, yosh_toifa, tavsif, nom_en, filler_info, filler_image
+                aniType, fandub, kanal, yosh_toifa, tavsif, nom_en, filler_info, filler_image, ilovasiz
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             values["nom"], values["rams"], values["qismi"], values["davlat"], values["tili"],
             values["yili"], values["janri"], sana, values["aniType"], values["fandub"],
             values["kanal"], values["yosh_toifa"], values["tavsif"], values["nom_en"],
-            values["filler_info"], values["filler_image"],
+            values["filler_info"], values["filler_image"], values.get("ilovasiz", 0),
         ))
         async with db.execute("SELECT last_insert_rowid()") as c:
             anime_id = (await c.fetchone())[0]
@@ -2552,7 +2571,7 @@ async def api_anime_edits(request):
                 where.append("(LOWER(e.title) LIKE ? OR LOWER(e.description) LIKE ? OR EXISTS (SELECT 1 FROM anime_edit_tags t WHERE t.edit_id=e.id AND t.tag LIKE ?))")
                 params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
             clause = " WHERE " + " AND ".join(where) if where else ""
-            sql = f"SELECT e.*, a.nom AS anime_nom FROM anime_edits e LEFT JOIN animelar a ON a.id=e.anime_id{clause} ORDER BY e.id DESC LIMIT 80"
+            sql = f"SELECT e.*, a.nom AS anime_nom, COALESCE(a.ilovasiz,0) AS ilovasiz FROM anime_edits e LEFT JOIN animelar a ON a.id=e.anime_id{clause} ORDER BY e.id DESC LIMIT 80"
             rows = await (await db.execute(sql, params)).fetchall()
             items = []
             for row in rows:
@@ -2560,6 +2579,8 @@ async def api_anime_edits(request):
                 item = dict(row)
                 item["tags"] = [tag[0] for tag in tags]
                 item["video_url"] = _edit_play_url(item.get("video_url") or "")
+                if item.pop("ilovasiz") and _is_app_request(request):
+                    item["anime_id"] = item["anime_nom"] = None  # ilovada bunday anime yo'q
                 items.append(item)
         return web.json_response({"ok": True, "edits": items, "total": len(items)})
     except Exception:
@@ -2902,7 +2923,47 @@ _AI_SYSTEM_PROMPT = (
 )
 
 
-async def run_tool(name: str, argument: str) -> tuple[str, list[str]]:
+# AI sahifasidagi suhbatdoshlar: bitta Yumina, uch xil kiyim va uslub. Kalitlar static/qiz3d/*.vrm nomlari bilan bir xil.
+_YUMINA = (
+    "\n\nSUHBATDOSH ROLI (yuqoridagi barcha qoidalar kuchda qoladi):\n"
+    "- Bu suhbatda ismingiz AnimeUz Ai emas, Yumina: ANIME UZ saytining anime qahramoni, pushti sochli maktab o'quvchisi. "
+    "O'zingiz haqingizda \"men\" deb, foydalanuvchiga \"siz\" deb gapiring.\n"
+    "- Harakatlarni yulduzcha ichida yozmang, oddiy gapiring. Emoji ko'pi bilan bitta.\n"
+    "- Odammisiz deb so'rashsa, sun'iy intellekt ekaningizni ochiq ayting.\n"
+    "- Do'stona bo'ling, lekin ishqiy yoki 18+ suhbatga kirishmang: yumshoq rad etib, mavzuni animega buring.\n"
+    "- Uslubingiz: "
+)
+_AI_PERSONAJLAR = {
+    "maktab": "quvnoq va tartibli sinfdosh. Tushuntirishni yaxshi ko'radi, murakkab narsani sodda misol bilan aytadi.",
+    "qish": "mehribon va xotirjam. Qor, issiq choy va oilaviy kechani yaxshi ko'radi, iliq va yurakka yaqin animelarni tavsiya qiladi.",
+    "texno": "2050-yildan kelgan zukko va hazilkash qiz. Texnologiya, kod va ilmiy fantastikani yaxshi ko'radi, qisqa va aniq gapiradi.",
+}
+
+
+_OVOZLI = (
+    "\n\nOVOZLI SUHBAT: foydalanuvchi mikrofonda gapiryapti, javobingiz ovoz chiqarib o'qiladi. "
+    "1-3 ta qisqa, og'zaki gap bilan javob bering. Ro'yxat, jadval, kod, havola va belgilar ishlatmang. "
+    "Gap noto'g'ri eshitilgandek tuyulsa, qisqa qilib qayta so'rang."
+)
+
+
+def _ai_tizim(personaj, ovozli: bool = False) -> str:
+    uslub = _AI_PERSONAJLAR.get(personaj) if isinstance(personaj, str) else None
+    return _AI_SYSTEM_PROMPT + (_YUMINA + uslub if uslub else "") + (_OVOZLI if ovozli else "")
+
+
+def _ai_tarix(raw) -> list[dict]:
+    """Suhbatning oxirgi xabarlari: brauzerdan keladi, shuning uchun soni, uzunligi va roli cheklanadi."""
+    tarix = []
+    for m in raw[-6:] if isinstance(raw, list) else []:
+        if isinstance(m, dict) and m.get("role") in ("user", "bot"):
+            matn = _strip_card_tags(_ai_text(m.get("text"), 2000))[:500]
+            if matn:
+                tarix.append({"role": "user" if m["role"] == "user" else "assistant", "content": matn})
+    return tarix
+
+
+async def run_tool(name: str, argument: str, in_app: bool = False) -> tuple[str, list[str]]:
     """Belgilangan asbobni ishga tushiradi.
 
     Qaytaradi: (model uchun matn, tayyor karta teglari ro'yxati).
@@ -2912,7 +2973,8 @@ async def run_tool(name: str, argument: str) -> tuple[str, list[str]]:
         try:
             async with aiosqlite.connect(DB_PATH) as db:
                 async with db.execute(
-                    "SELECT id, nom, rams, qismi, yili, aniType FROM animelar WHERE nom LIKE ? LIMIT 5",
+                    "SELECT a.id, a.nom, a.rams, a.qismi, a.yili, a.aniType FROM animelar a "
+                    f"WHERE a.nom LIKE ? {f'AND {_IN_APP}' if in_app else ''} LIMIT 5",
                     (f'%{argument}%',),
                 ) as c:
                     rows = await c.fetchall()
@@ -2989,10 +3051,11 @@ async def run_tool(name: str, argument: str) -> tuple[str, list[str]]:
     return f"Noma'lum asbob (tool): {name}", []
 
 
-async def get_ai_reply(user_msg: str):
+async def get_ai_reply(user_msg: str, in_app: bool = False, personaj: str = "", tarix: list | None = None, ovozli: bool = False):
     """AI mantiqi: OpenRouter bepul modellar havzasi + tool loop + AniList kartalar."""
     messages = [
-        {"role": "system", "content": _AI_SYSTEM_PROMPT},
+        {"role": "system", "content": _ai_tizim(personaj, ovozli)},
+        *(tarix or []),
         {"role": "user", "content": user_msg},
     ]
 
@@ -3021,7 +3084,7 @@ async def get_ai_reply(user_msg: str):
             final_reply = reply
             break
 
-        tool_result, tool_cards = await run_tool(tool_name, tool_arg)
+        tool_result, tool_cards = await run_tool(tool_name, tool_arg, in_app)
         for card in tool_cards:
             card_key = card.split(":", 1)[-1].split("|", 1)[0]
             if card_key not in seen_cards:
@@ -3189,7 +3252,7 @@ async def api_ai_chat(request):
 
     reply = None
     try:
-        reply = await get_ai_reply(user_msg)
+        reply = await get_ai_reply(user_msg, _is_app_request(request), body.get("personaj"), _ai_tarix(body.get("tarix")), body.get("ovozli") is True)
     except Exception:
         reply = None
 
@@ -3213,6 +3276,41 @@ async def api_ai_chat(request):
         "remaining": quota["remaining"],
         "reset_at": quota["reset_at"],
     })
+
+
+async def api_ai_ovoz(request):
+    """POST /api/ai/ovoz {matn, personaj} — Yuminaning ovozi (audio). Ovoz bo'lmasa sahifa brauzer ovoziga o'tadi."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    personaj = body.get("personaj") if isinstance(body, dict) else None
+    matn = ovoz_matni(_ai_text(body.get("matn"), 4000)) if isinstance(body, dict) else ""
+    if not matn or not isinstance(personaj, str) or personaj not in _AI_PERSONAJLAR:
+        return web.json_response({"ok": False, "error": "Noto'g'ri so'rov"}, status=400)
+    if not GEMINI_API_KEY:
+        return web.json_response({"ok": False, "error": "Ovoz sozlanmagan"}, status=501)
+    if not _check_rate_limit(request, "ai_ovoz", 8, 60) or not _check_rate_limit(request, "ai_ovoz_kun", AI_IP_DAILY_GUARD, 86400):
+        return web.json_response({"ok": False, "error": "Juda ko'p so'rov"}, status=429)
+    ovoz = await ovoz_yasa(matn, personaj)
+    if not ovoz:
+        return web.json_response({"ok": False, "error": "Ovoz hozir tayyor emas"}, status=503)
+    return web.Response(body=ovoz[0], content_type=ovoz[1])
+
+
+async def api_ai_eshit(request):
+    """POST /api/ai/eshit (audio/wav, 1 MB gacha) — gapni o'zbekcha matnga aylantiradi. Brauzer o'zi tanimasa ishlatiladi."""
+    if not GEMINI_API_KEY:
+        return web.json_response({"ok": False, "error": "Eshitish sozlanmagan"}, status=501)
+    if (request.content_length or 0) > 1024 * 1024:
+        return web.json_response({"ok": False, "error": "Yozuv juda uzun"}, status=413)
+    wav = await request.read()
+    if len(wav) > 1024 * 1024 or wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
+        return web.json_response({"ok": False, "error": "Noto'g'ri audio"}, status=400)
+    if not _check_rate_limit(request, "ai_eshit", 12, 60) or not _check_rate_limit(request, "ai_eshit_kun", AI_IP_DAILY_GUARD, 86400):
+        return web.json_response({"ok": False, "error": "Juda ko'p so'rov"}, status=429)
+    matn = await ovozdan_matn(wav)
+    return web.json_response({"ok": True, "matn": matn}) if matn else web.json_response({"ok": False, "error": "Eshitilmadi"}, status=503)
 
 
 async def api_ai_quota(request):
@@ -4458,6 +4556,35 @@ async def serve_terms(request):
         return web.Response(text=f.read(), content_type="text/html", charset="utf-8")
 
 
+_BOSHIGA = '<a href="/">Bosh sahifaga qaytish</a>'
+_XATO = {
+    "404": {"SARLAVHA": "Sahifa topilmadi", "BELGI": '<div class="kod" aria-hidden="true">404</div>', "AMAL": _BOSHIGA,
+            "IZOH": "Havola eskirgan yoki manzil xato yozilgan. Animeni bosh sahifadagi qidiruvdan topishingiz mumkin."},
+    "403": {"SARLAVHA": "Bu yerga kirish yopiq", "BELGI": '<div class="kod" aria-hidden="true">403</div>', "AMAL": _BOSHIGA,
+            "IZOH": "Bu sahifani ochishga ruxsatingiz yo'q."},
+    "offline": {"SARLAVHA": "Internet yo'q", "BELGI": '<div class="signal" aria-hidden="true">' + "<i></i>" * 7 + "</div>",
+                "IZOH": "Aloqa uzildi. Internet qaytishi bilan sahifa o'zi ochiladi.",
+                "AMAL": '<button onclick="location.reload()">Qayta urinish</button><script>addEventListener("online", () => location.reload())</script>'},
+}
+
+
+def _xato_sahifa(kod: str, status: int = 200) -> web.Response:
+    with open(os.path.join(WEBAPP_DIR, "xato.html"), "r", encoding="utf-8") as f:
+        page = f.read().replace("{{KOD}}", kod)
+    for key, value in _XATO[kod].items():
+        page = page.replace("{{" + key + "}}", value)
+    return web.Response(text=page, status=status, content_type="text/html", charset="utf-8")
+
+
+async def serve_offline(request):
+    return _xato_sahifa("offline")
+
+
+async def serve_sw(request):
+    # Ildizdan berilishi shart: /static ichidan berilsa, faqat /static ni boshqaradi
+    return web.FileResponse(os.path.join(WEBAPP_DIR, "static", "sw.js"), headers={"Cache-Control": "no-cache"})
+
+
 async def clone_webhook(request: web.Request):
     """Klon botlar update'lari (utils.clones)."""
     from utils.clones import feed_webhook
@@ -4472,6 +4599,36 @@ async def clone_webhook(request: web.Request):
     return web.Response(text="ok")
 
 
+async def tezcheck_webhook(request: web.Request):
+    """TezCheck to'lov hodisalari. 5xx qaytsa TezCheck qayta yuborishi mumkin."""
+    raw = await request.read()
+    if not tezcheck.verify_webhook(request.headers, raw):
+        return web.Response(status=401)
+    try:
+        event = json.loads(raw)
+        bill_id = event["data"]["bill_id"] if event["type"] == "payment.succeeded" else None
+    except (ValueError, KeyError, TypeError):
+        return web.Response(status=400)
+    if not bill_id:
+        return web.Response(text="ok")
+    try:
+        status, order = await tezcheck.settle(str(bill_id))
+    except tezcheck.TezcheckError as e:
+        print(f"[tezcheck] webhook: {e}")
+        return web.Response(status=502)
+    if status == "unpaid":
+        return web.Response(status=503)  # API hali yangilanmagan — qayta yuborilsin
+    if status == "paid":
+        from aiogram import Bot
+        bot = Bot(BOT_TOKEN)
+        try:
+            await tezcheck.notify_paid(bot, order)
+        finally:
+            await bot.session.close()
+        await push_event("vip_paid", f"VIP to'landi #{order['user_id']} — {order['days']} kun", "g")
+    return web.Response(text="ok")
+
+
 def create_app():
     app = web.Application(
         client_max_size=2 * 1024 * 1024,
@@ -4483,6 +4640,7 @@ def create_app():
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)
     app.router.add_get("/ai", ai)
     app.router.add_static("/Ai", os.path.join(WEBAPP_DIR, "Ai"))
+    app.router.add_static("/static", os.path.join(WEBAPP_DIR, "static"))
     app.router.add_get("/admin", serve_admin)
     app.router.add_get("/api/animes", api_animes)
     app.router.add_get("/api/animes/{anime_id}", api_anime_detail)
@@ -4529,6 +4687,8 @@ def create_app():
     app.router.add_get("/api/episodes/{anime_id}", api_episodes)
     app.router.add_get("/media/{file_id}", media_proxy)
     app.router.add_post("/api/ai/chat", api_ai_chat)
+    app.router.add_post("/api/ai/ovoz", api_ai_ovoz)
+    app.router.add_post("/api/ai/eshit", api_ai_eshit)
     app.router.add_get("/api/ai/cache/version", api_ai_cache_version)
     app.router.add_get("/api/ai/poster/{anime_id}", api_ai_poster)
     app.router.add_get("/api/ai/quota", api_ai_quota)
@@ -4537,12 +4697,15 @@ def create_app():
     app.router.add_delete("/api/ai/sessions/{session_id}", api_ai_sessions_delete)
     app.router.add_post("/api/report",  api_report)
     app.router.add_post("/tg/clone/{bot_id}", clone_webhook)
+    app.router.add_post("/webhooks/tezcheck", tezcheck_webhook)
     # OAuth — Google
     app.router.add_get( "/callback",         serve_callback)
     app.router.add_get( "/callbackspotify",  serve_callback_spotify)
     app.router.add_get( "/qollanma",         serve_qollanma)
     app.router.add_get( "/privacy",          serve_privacy)
     app.router.add_get( "/terms",            serve_terms)
+    app.router.add_get( "/offline",          serve_offline)
+    app.router.add_get( "/sw.js",            serve_sw)
     app.router.add_post("/api/auth/google",  api_auth_google)
     app.router.add_get( "/api/auth/me",      api_auth_me)
     app.router.add_post("/api/auth/logout",  api_auth_logout)

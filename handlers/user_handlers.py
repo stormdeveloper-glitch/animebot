@@ -9,7 +9,6 @@ from aiogram.types import (
     InlineKeyboardMarkup, WebAppInfo
 )
 from aiogram.fsm.context import FSMContext
-from datetime import datetime, timedelta
 
 from config import DB_PATH, ADMIN_IDS, SUPER_ADMIN_ID, CUSTOM_EMOJI_ENABLED
 from keyboards import (
@@ -25,6 +24,7 @@ from utils.custom_emoji import EMOJI_IDS, strip_custom_emoji
 from handlers.eco_handlers import check_access
 from utils.branding import brand_config
 from utils.tenant import current_tenant
+from utils import tezcheck
 from states import UserStates, AdminStates, PaymentStates, VipStates, TransferStates
 
 async def _push(event_type, text, color="c"):
@@ -2407,6 +2407,8 @@ async def vip_purchase(callback: CallbackQuery, state: FSMContext, bot: Bot):
     try:
         days = int(callback.data.split("=")[1])
     except:
+        days = 0
+    if days not in tezcheck.VIP_PLANS:
         await callback.answer("❌ Noto'g'ri paket!", show_alert=True)
         return
     
@@ -2422,6 +2424,27 @@ async def vip_purchase(callback: CallbackQuery, state: FSMContext, bot: Bot):
     vip_price = int(price_row[0]) if price_row else 5000
     vip_currency = currency_row[0] if currency_row else "so'm"
     total_price = vip_price * (days // 30)
+    
+    if tezcheck.enabled() and tezcheck.is_uzs(vip_currency):
+        await callback.answer("⏳ To'lov havolasi tayyorlanmoqda...")
+        try:
+            payment_id, url = await tezcheck.create_vip_bill(user_id, days, total_price)
+        except tezcheck.TezcheckError:
+            pass  # sabab logda; foydalanuvchi quyida chek orqali to'laydi
+        else:
+            await state.clear()
+            await callback.message.answer(
+                f"<b>💎 VIP — {days} kun</b>\n"
+                f"💰 Narx: <b>{total_price} {vip_currency}</b>\n\n"
+                "Pastdagi tugma orqali Click yoki Payme bilan to'lang. "
+                "To'lovdan keyin VIP o'zi yoqiladi.",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="💳 To'lash", url=url)],
+                    [InlineKeyboardButton(text="🔄 To'lovni tekshirish", callback_data=f"vip_check={payment_id}")],
+                ]),
+                parse_mode="HTML"
+            )
+            return
     
     # To'lov tasdiqlovchi admin'ni tanlash
     super_admin_id = next(iter(payment_admin_ids()), None)
@@ -2441,6 +2464,35 @@ async def vip_purchase(callback: CallbackQuery, state: FSMContext, bot: Bot):
     await state.update_data(vip_days=days, vip_price=total_price)
     await state.set_state(VipStates.send_check)
     await callback.answer()
+
+
+@router.callback_query(F.data.startswith("vip_check="))
+async def vip_check_payment(callback: CallbackQuery, bot: Bot):
+    """TezCheck to'lovini tekshirish (webhook kelmay qolsa ham VIP beriladi)"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT bill_id FROM payments WHERE id=? AND user_id=? AND bill_id IS NOT NULL",
+            (callback.data.split("=")[1], callback.from_user.id)
+        ) as c:
+            row = await c.fetchone()
+    if not row:
+        await callback.answer("❌ To'lov topilmadi!", show_alert=True)
+        return
+    try:
+        status, order = await tezcheck.settle(row[0])
+    except tezcheck.TezcheckError as e:
+        logger.warning("TezCheck tekshiruvi: %s", e)
+        await callback.answer("⚠️ To'lov tizimi javob bermadi. Birozdan keyin qayta bosing.", show_alert=True)
+        return
+    await callback.answer({
+        "paid": "✅ To'lov qabul qilindi!",
+        "done": "✅ Bu to'lov bo'yicha VIP allaqachon berilgan.",
+        "unpaid": "⏳ To'lov hali tasdiqlanmagan. To'lagan bo'lsangiz, bir daqiqadan keyin qayta bosing.",
+        "test": "🧪 Bu sinov to'lovi, VIP berilmaydi.",
+    }.get(status, "⚠️ To'lov mos kelmadi. Admin bilan bog'laning."), show_alert=True)
+    if status == "paid":
+        await tezcheck.notify_paid(bot, order)
+        await _push("vip_paid", f"VIP to'landi #{order['user_id']} — {order['days']} kun", "g")
 
 
 @router.message(VipStates.send_check)
@@ -2529,34 +2581,6 @@ async def vip_cancel(callback: CallbackQuery, state: FSMContext):
 
 
 # ─── VIP Avtomatik Amallar ───────────────────────────────────────────────────
-
-async def add_vip_to_user(user_id: int, days: int):
-    """Foydalanuvchiga VIP qo'shish"""
-    expiry_date = (datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d")
-    
-    async with aiosqlite.connect(DB_PATH) as db:
-        # Agar VIP allaqachon bo'lsa, unga qo'shish
-        async with db.execute("SELECT kun, date FROM vip_status WHERE user_id=?", (user_id,)) as c:
-            existing = await c.fetchone()
-        
-        if existing:
-            # Mavjud VIP'ga qo'shish
-            new_days = existing[0] + days
-            await db.execute(
-                "UPDATE vip_status SET kun=?, date=? WHERE user_id=?",
-                (new_days, expiry_date, user_id)
-            )
-        else:
-            # Yangi VIP qo'shish
-            await db.execute(
-                "INSERT INTO vip_status (user_id, kun, date) VALUES (?, ?, ?)",
-                (user_id, days, expiry_date)
-            )
-        
-        await db.commit()
-    
-    return True
-
 
 async def remove_expired_vips():
     """Vaqti tugagan VIP'larni o'chirish (cron job'da chaqirish kerak)"""

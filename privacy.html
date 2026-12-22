@@ -4,184 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Maxfiylik Siyosati — Anime UZ</title>
-  <style>
-    :root {
-      --bg:       #0a0a18;
-      --surface:  #0f0f24;
-      --border:   rgba(0,212,255,0.15);
-      --accent:   #00d4ff;
-      --accent2:  #8b5cf6;
-      --text:     #cce4ff;
-      --muted:    #7a9bbf;
-      --heading:  #ffffff;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      line-height: 1.75;
-      min-height: 100vh;
-    }
-
-    /* ── Header ── */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 20px 0;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(12px);
-    }
-    .header-inner {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .logo-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-    }
-    .logo-icon {
-      width: 36px; height: 36px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
-    }
-    .logo-text {
-      font-size: 1.1rem;
-      font-weight: 700;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .page-label {
-      margin-left: auto;
-      font-size: 0.78rem;
-      color: var(--muted);
-      background: rgba(0,212,255,0.07);
-      border: 1px solid var(--border);
-      padding: 4px 12px;
-      border-radius: 20px;
-    }
-
-    /* ── Main ── */
-    main {
-      max-width: 860px;
-      margin: 48px auto;
-      padding: 0 24px 80px;
-    }
-
-    .doc-hero {
-      text-align: center;
-      margin-bottom: 52px;
-    }
-    .doc-hero .icon {
-      font-size: 3rem;
-      margin-bottom: 16px;
-      display: block;
-    }
-    .doc-hero h1 {
-      font-size: 2rem;
-      color: var(--heading);
-      margin-bottom: 12px;
-    }
-    .doc-hero p {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .doc-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 36px 40px;
-      margin-bottom: 24px;
-      transition: border-color 0.2s;
-    }
-    .doc-card:hover { border-color: rgba(0,212,255,0.3); }
-
-    .doc-card h2 {
-      color: var(--accent);
-      font-size: 1.05rem;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .doc-card h2 .num {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #000;
-      font-size: 0.72rem;
-      font-weight: 800;
-      width: 24px; height: 24px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .doc-card p { color: var(--text); font-size: 0.92rem; margin-bottom: 10px; }
-    .doc-card p:last-child { margin-bottom: 0; }
-    .doc-card ul {
-      padding-left: 20px;
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    .doc-card ul li { margin-bottom: 8px; }
-
-    .highlight-box {
-      background: rgba(0,212,255,0.06);
-      border: 1px solid rgba(0,212,255,0.2);
-      border-radius: 10px;
-      padding: 16px 20px;
-      margin-top: 14px;
-      font-size: 0.88rem;
-      color: var(--accent);
-    }
-
-    /* ── Footer ── */
-    footer {
-      text-align: center;
-      padding: 32px 24px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.82rem;
-    }
-    footer a { color: var(--accent); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 600px) {
-      .doc-card { padding: 24px 20px; }
-      .doc-hero h1 { font-size: 1.5rem; }
-    }
-  </style>
+  
+  <meta name="theme-color" content="#0f1424">
+  <link rel="icon" href="/bot-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400..700&family=Golos+Text:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/genga.css?v=14">
+  <link rel="stylesheet" href="/static/hujjat.css?v=14">
 </head>
 <body>
 
-<header>
-  <div class="header-inner">
-    <a href="/" class="logo-link">
-      <div class="logo-icon">🎌</div>
-      <span class="logo-text">Anime UZ</span>
-    </a>
-    <span class="page-label">🔒 Maxfiylik Siyosati</span>
-  </div>
-</header>
+<div class="hujjat-parda"><header class="hujjat-ust"><a class="hujjat-logo" href="/" aria-label="AnimeUZ bosh sahifa"><img src="/bot-icon" alt=""><span>AnimeUZ</span></a><nav aria-label="Hujjatlar"><a href="/qollanma">Qo'llanma</a><a href="/privacy" aria-current="page">Maxfiylik</a><a href="/terms">Shartlar</a></nav></header></div>
 
 <main>
   <div class="doc-hero">
-    <span class="icon">🔒</span>
     <h1>Maxfiylik Siyosati</h1>
-    <p>So'nggi yangilanish: 2026-yil 3-dekabr &nbsp;|&nbsp; Anime UZ platforma</p>
+    <p>So'nggi yangilanish: 2026-yil 3-dekabr · Anime UZ platforma</p>
+    <canvas data-mini="line" width="440" height="440" aria-hidden="true"></canvas>
   </div>
 
   <div class="doc-card">
@@ -219,9 +59,9 @@
       <li>Google OAuth, AniList kabi autentifikatsiya xizmatlari bilan majburiy texnik ma'lumot almashinuvi.</li>
       <li><strong>Reklama:</strong> sayt (Google AdSense) va Android ilova (Google AdMob) reklamalari Google tomonidan ko'rsatiladi. Google reklama identifikatori, IP manzil va qurilma ma'lumotlarini o'z <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">maxfiylik siyosati</a> asosida qayta ishlaydi.</li>
       <li><strong>Firebase (Google):</strong> Android ilovada App Check orqali so'rov haqiqiy ilova va qurilmadan kelayotganini tekshirish (Google Play Integrity).</li>
-      <li><strong>AI yordamchi:</strong> AI chatga yozgan xabaringiz javob olish uchun AI model provayderiga (masalan, OpenRouter, Groq) yuboriladi. Chatga shaxsiy ma'lumot yozmang.</li>
+      <li><strong>AI yordamchi:</strong> AI chatga yozgan xabaringiz javob olish uchun AI model provayderiga (masalan, OpenRouter, Groq, Google Gemini) yuboriladi. Yumina ovoz bilan javob berganda, javob matni ovozga aylantirish uchun Google Gemini xizmatiga yuboriladi. Mikrofon orqali gapirsangiz, ovozingiz matnga aylantirish uchun brauzeringizning nutqni tanish xizmatiga (masalan, Google) yoki Google Gemini'ga yuboriladi; saytimiz ovoz yozuvini saqlamaydi. Chatga shaxsiy ma'lumot yozmang.</li>
     </ul>
-    <div class="highlight-box">🛡️ Shaxsiy ma'lumotlaringizni sotmaymiz. Reklama faqat yuqorida ko'rsatilgan Google xizmatlari orqali ko'rsatiladi.</div>
+    <div class="highlight-box">Shaxsiy ma'lumotlaringizni sotmaymiz. Reklama faqat yuqorida ko'rsatilgan Google xizmatlari orqali ko'rsatiladi.</div>
   </div>
 
   <div class="doc-card">
@@ -260,13 +100,14 @@
   <div class="doc-card">
     <h2><span class="num">9</span> Aloqa</h2>
     <p>Maxfiylik siyosatiga oid savollaringiz bo'lsa, Telegram bot orqali yoki saytdagi murojaat formasi orqali bog'laning.</p>
-    <div class="highlight-box">📩 Murojaatlaringiz 48 soat ichida ko'rib chiqiladi.</div>
+    <div class="highlight-box">Murojaatlaringiz 48 soat ichida ko'rib chiqiladi.</div>
   </div>
 </main>
 
 <footer>
-  <p>© 2025 Anime UZ &nbsp;|&nbsp; <a href="/terms">Foydalanish Shartlari</a> &nbsp;|&nbsp; <a href="/">Bosh sahifa</a></p>
+  <p>© 2025 Anime UZ · <a href="/terms">Foydalanish Shartlari</a> · <a href="/">Bosh sahifa</a></p>
 </footer>
 
+<script src="/static/genga.js?v=14" defer></script><script src="/static/qor.js?v=4" data-sahna="yengil" defer></script>
 </body>
 </html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Yumina: jonli 3D ko'rinish</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{height:100svh;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(circle at 50% 42%,#4a5b8c,#1a2140 68%,#0f1424);color:#f5f0ea;font:400 1rem/1.5 'Golos Text',system-ui,sans-serif}
+header{padding:16px 20px 0;text-align:center}h1{font-size:1.5rem;line-height:1.2}header p{color:#d3d7e4;font-size:.95rem}
+main{position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#holat{position:absolute;left:0;right:0;bottom:8px;text-align:center;pointer-events:none}#holat span{display:inline-block;padding:6px 14px;border-radius:12px;background:#0f1424cc}#holat:empty{display:none}#holat button{pointer-events:auto;margin-left:8px}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;padding:10px 12px 18px}nav div{display:flex;gap:8px}
+button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#ffffff24;color:inherit;font:700 .95rem 'Golos Text',system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+button:hover{background:#ffffff3d}button[aria-pressed=true]{background:#ffc98f;color:#141226}
+button:focus-visible,canvas:focus-visible{outline:3px solid #8fd3d6;outline-offset:2px}canvas:focus-visible{outline-offset:-3px}
+@media(max-width:480px){button{padding:0 12px;font-size:.9rem}header{padding-top:12px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head>
+<body><header><h1>Yumina</h1><p>Suring, u aylanadi. G'ildirak yoki ikki barmoq yaqinlashtiradi.</p></header>
+<main><canvas id="c" tabindex="0" role="img" aria-label="Yuminaning 3D modeli. Strelkalar aylantiradi, plus va minus yaqinlashtiradi."></canvas><p id="holat" role="status"></p></main>
+<nav><div role="group" aria-label="Kiyim"><button data-kiyim="maktab">Maktab</button><button data-kiyim="qish">Qishki</button><button data-kiyim="texno">2050</button></div>
+<div role="group" aria-label="Harakat"><button id="salom">Salom</button><button id="qis">Ko'z qis</button><button id="yuz" aria-pressed="false">Yuzi</button></div></nav>
+<script type="module">
+const holat=document.getElementById('holat'), T=[...document.querySelectorAll('[data-kiyim]')], ayt=t=>{holat.textContent='';if(t){const s=document.createElement('span');s.textContent=t;holat.append(s)}}
+ayt('Yumina kiyinmoqda...')
+try{
+  const {yumina}=await import('./yumina.js?v=2'); let hozir
+  const Y=window.Y=yumina(document.getElementById('c'),{ozgardi(h){ if(h==='yuklanmoqda')ayt('Yumina kiyinmoqda...');else if(h==='tayyor')ayt('');else{ayt("Model yuklanmadi. Internetni tekshiring.");const b=document.createElement('button');b.textContent='Qayta urinish';b.onclick=()=>kiy(hozir);holat.append(b)} }})
+  const kiy=n=>{hozir=n;T.forEach(b=>b.setAttribute('aria-pressed',b.dataset.kiyim===n));history.replaceState(null,'','#'+n);return Y.kiyim(n+'.vrm?v=1')}
+  T.forEach(b=>b.onclick=()=>{if(b.dataset.kiyim!==hozir)kiy(b.dataset.kiyim)})
+  salom.onclick=()=>Y.salom(); qis.onclick=()=>{Y.yaqin(true);yuz.setAttribute('aria-pressed',true);Y.kozQis()}; yuz.onclick=()=>{const v=!Y.yaqinmi;Y.yaqin(v);yuz.setAttribute('aria-pressed',v)}
+  const n=location.hash.slice(1); kiy(T.some(b=>b.dataset.kiyim===n)?n:'maktab')
+}catch(e){console.error(e);ayt("Bu brauzer 3D ko'rsata olmadi.")}
+</script></body></html>

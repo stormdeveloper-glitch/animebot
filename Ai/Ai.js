@@ -28,6 +28,8 @@
     const LS_MSG_PREFIX = 'az_ai_chat_msgs_';
     const LS_ACTIVE = 'az_ai_active_session';
     const LS_THEME = 'az_ai_theme';
+    const LS_PERSONAJ = 'az_ai_personaj';
+    const LS_OVOZ = 'az_ai_ovoz';
     const LS_DEVICE = 'az_device_id';
     const LS_CACHE_VERSION = 'az_ai_cache_version';
     const LS_POSTER_CACHE = 'az_ai_poster_cache_v1';
@@ -45,16 +47,300 @@
         messages: [],
         waiting: false,
         adminPassword: false,
-        quota: { limit: 5, used: 0, remaining: 5, reset_at: null },
+        quota: { limit: 20, used: 0, remaining: 20, reset_at: null },
         options: { reasoning: false, research: false },
         theme: 'dark',
-        recognition: null,
         speakingBtn: null,
         cacheVersion: localStorage.getItem(LS_CACHE_VERSION) || '',
         cacheNextCheck: 0,
         modalCard: null,
         lastFocused: null,
     };
+
+    // ── Suhbatdosh: bitta Yumina, uch xil kiyim va uslub. Uslubning o'zi serverda (_AI_PERSONAJLAR) ──
+    const PERSONAJ = {
+        maktab: { nom: 'Yumina', rasm: '/static/qiz3d/yuz-maktab.webp', savol: 'Bugun nimani birga topamiz?', takliflar: ['Bugun nima ko\'rsam bo\'ladi?', 'Naruto haqida gapirib ber', 'Meni kuldirib ber'] },
+        qish: { nom: 'Qishki Yumina', rasm: '/static/qiz3d/yuz-qish.webp', savol: 'Choy damladim, nimadan gaplashamiz?', takliflar: ['Qish kechasiga anime tanla', 'Yurakka yaqin anime bormi?', 'Bugun kayfiyatim yo\'q'] },
+        texno: { nom: 'Yumina 2050', rasm: '/static/qiz3d/yuz-texno.webp', savol: 'Kelajakdan keldim. Nimani hal qilamiz?', takliflar: ['Ilmiy fantastik anime tavsiya qil', '2050-yil qanaqa?', 'Kod yozishda yordam ber'] },
+        oddiy: { nom: 'AnimeUz Ai', rasm: '/Ai/Ai.png', savol: 'Sizga qanday yordam beray?' },
+    };
+    let personaj = 'oddiy';
+    const oddiyTakliflar = [...$('quickPrompts').children];
+    let qiz = null;          // 3D ko'rsatgich, birinchi marta kerak bo'lganda yuklanadi
+    let qizKiyimi = '';      // hozir ko'rinib turgan kiyim
+    const qolSilkit = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) qiz.salom(); };
+    const qizTayyor = () => (qiz && qizKiyimi === personaj ? qiz : null);
+
+    function sahnaXabari(matn, qayta) {
+        const p = $('sahnaHolat');
+        p.textContent = matn;
+        if (!qayta) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Qayta urinish';
+        b.onclick = qizniKiyintir;
+        p.append(b);
+    }
+
+    async function qizniKiyintir() {
+        const kim = personaj;
+        if (kim === 'oddiy' || qizKiyimi === kim) return;
+        sahnaXabari('Yumina kelyapti...');
+        try {
+            const { yumina } = await import('/static/qiz3d/yumina.js?v=7');
+            qiz = qiz || yumina($('sahnaRasm'), { suhbat: true });
+            if (kim !== personaj) return;
+            const bor = await qiz.kiyim(`/static/qiz3d/${kim}.vrm?v=1`);
+            if (kim !== personaj) return;
+            if (!bor) throw new Error('model yuklanmadi');
+            qizKiyimi = kim;
+            sahnaXabari('');
+            sahnaOlchami();
+            qiz.oyla(state.waiting);
+            qiz.tingla(!!gap?.tinglov);
+            if (!state.waiting) qolSilkit();
+        } catch (err) {
+            console.warn('Yumina:', err);
+            if (kim === personaj) sahnaXabari("Yumina ko'rinmadi, lekin suhbat ishlaydi.", true);
+        }
+    }
+
+    function sahnaOlchami() {   // telefonda yozishma boshlangach sahna kichrayadi va yuzini ko'rsatadi; jonli suhbatda katta qoladi
+        const kichik = state.messages.length > 0 && !gap;
+        $('sahna').classList.toggle('is-kichik', kichik);
+        if (qiz) qiz.yaqin(kichik && matchMedia('(max-width: 820px)').matches ? 1 : 0.55);
+    }
+
+    function personajTanla(kim) {
+        ovozToxta();
+        personaj = PERSONAJ[kim] ? kim : 'oddiy';
+        ovozTugmasi();
+        if (gap && personaj === 'oddiy') gapTugat();
+        const p = PERSONAJ[personaj];
+        localStorage.setItem(LS_PERSONAJ, personaj);
+        document.querySelectorAll('#suhbatdosh button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.personaj === personaj)));
+        $('sahna').hidden = personaj === 'oddiy';
+        welcome.classList.toggle('qiz-bor', personaj !== 'oddiy');
+        $('welcomeLine').textContent = p.savol;
+        $('quickPrompts').replaceChildren(...(p.takliflar || []).map((t) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.prompt = b.textContent = t;
+            return b;
+        }), ...(p.takliflar ? [] : oddiyTakliflar));
+        input.placeholder = 'Yozing...';
+        qizniKiyintir();
+    }
+
+    // ── Yuminaning ovozi: server audio beradi (Gemini, Leda), AnalyserNode spektri labni qimirlatadi ──
+    let ovozYoniq = localStorage.getItem(LS_OVOZ) === 'on';   // yozishmada javob faqat so'ralsa o'qiladi (Gemini limiti tejaladi), jonli suhbatda doim
+    let ovozBor = true;      // serverda kalit bo'lmasa bir marta bilinadi va qayta so'ralmaydi
+    let audio = null;
+    let tahlil = null;
+    let manba = null;
+    let ovozTugadi = null;   // gapirish tugashini kutayotgan jonli suhbatni uyg'otadi
+    let gapirish = Promise.resolve();
+    let ovozNavbat = 0;      // har to'xtatishda oshadi: kechikib kelgan ovoz ijro etilmaydi
+
+    function audioTayyor() {   // brauzer ovozga faqat bosish paytida ruxsat beradi
+        try {
+            if (!audio) {
+                audio = new (window.AudioContext || window.webkitAudioContext)();
+                tahlil = audio.createAnalyser();
+                tahlil.fftSize = 2048;
+                tahlil.smoothingTimeConstant = 0.3;
+                tahlil.connect(audio.destination);
+            }
+            if (audio.state !== 'running') audio.resume().catch(() => {});
+        } catch { audio = null; }
+    }
+
+    function ovozToxta() {
+        ovozNavbat++;
+        if (manba) {
+            manba.onended = null;
+            manba.stop();
+            manba.disconnect();
+            manba = null;
+        }
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (qiz) { qiz.ovoz(null); qiz.gapir(0); }
+        if (state.speakingBtn) state.speakingBtn.classList.remove('is-on');
+        state.speakingBtn = null;
+        ovozTugadi?.();
+        ovozTugadi = null;
+    }
+
+    async function ovozBer(matn, kim, men) {   // true: ovoz boshlandi yoki endi kerak emas; false: boshqa yo'l kerak
+        if (!audio || !ovozBor) return false;
+        try {
+            const res = await fetch('/api/ai/ovoz', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...authHeaders() },
+                body: JSON.stringify({ matn: plainText(matn), personaj: kim }),
+            });
+            if (res.status === 501) ovozBor = false;
+            if (!res.ok) return men !== ovozNavbat;
+            const bufer = await audio.decodeAudioData(await res.arrayBuffer());
+            if (men !== ovozNavbat) return true;
+            manba = audio.createBufferSource();
+            manba.buffer = bufer;
+            manba.connect(tahlil);
+            manba.onended = ovozToxta;
+            manba.start();
+            qizTayyor()?.ovoz(tahlil);
+            return true;
+        } catch (err) {
+            console.warn('Ovoz:', err);
+            return men !== ovozNavbat;
+        }
+    }
+
+    const gapVaqti = (matn) => Math.min(9, Math.max(1.4, plainText(matn).length / 16));   // ovozsiz gapirish davomiyligi
+
+    async function gapirtir(matn) {   // javobni ovozda aytadi va gap tugaguncha kutadi; ovoz bo'lmasa lab taxminiy qimirlaydi
+        const men = ovozNavbat;
+        const tugash = new Promise((ok) => { ovozTugadi = ok; });
+        const boshlandi = personaj !== 'oddiy' && (ovozYoniq || gap) && await ovozBer(matn, personaj, men);
+        if (men !== ovozNavbat) return;
+        if (gap) gapHolati('gapiryapti');
+        if (!boshlandi) {
+            if (gap && window.speechSynthesis?.getVoices().some((v) => /^uz/i.test(v.lang))) brauzerOvozi(matn);
+            else {
+                const s = gapVaqti(matn);
+                qizTayyor()?.gapir(s);
+                setTimeout(() => { if (men === ovozNavbat) ovozToxta(); }, s * 1000);
+            }
+        }
+        await tugash;
+    }
+
+    // ── Jonli suhbat: tinglash -> o'ylash -> gapirish -> yana tinglash ──
+    const tinglagich = import('/static/tingla.js?v=1');
+    const TINGLASH_XATOSI = {
+        ruxsat: "Mikrofonga ruxsat berilmagan. Brauzer sozlamasidan yoqing.",
+        mikrofon: 'Mikrofon topilmadi yoki band.',
+        sozlanmagan: "Bu brauzer o'zbekchani tanimaydi. Chrome'da ochib ko'ring yoki yozing.",
+        tarmoq: "Ovozni matnga aylantirib bo'lmadi. Internetni tekshiring.",
+    };
+    const tinglashXatosi = (err) => TINGLASH_XATOSI[err.kod] || TINGLASH_XATOSI.tarmoq;
+    const GAP_HOLATI = {   // holat matni va asosiy tugmaning vazifasi
+        tayyor: ['', 'Yumina bilan gaplashish'],
+        tinglayapti: ['Eshityapman, gapiring', 'Gapirib bo\'ldim'],
+        oylayapti: ["O'ylayapman...", "O'ylayapti"],
+        gapiryapti: ["Gapini bo'lish uchun bosing", "Gapini bo'lish"],
+        pauza: ['Davom etish uchun bosing', 'Davom etish'],
+    };
+    let gap = null;   // {tinglov, jim, davom}
+
+    function gapHolati(holat, izoh = '') {
+        $('gap').dataset.holat = holat;
+        $('gapHolat').textContent = izoh || GAP_HOLATI[holat][0];
+        $('gapBtn').setAttribute('aria-label', GAP_HOLATI[holat][1]);
+        $('gapBtn').disabled = holat === 'oylayapti';
+        if (holat !== 'oylayapti') $('gapMatn').textContent = '';
+    }
+
+    function gapBoshla() {
+        if (state.waiting || state.adminPassword) return;
+        audioTayyor();
+        ovozToxta();
+        gap = { tinglov: null, jim: 0, davom: null };
+        document.querySelector('.chat-panel').classList.add('is-suhbat');
+        $('gapYop').hidden = false;
+        sahnaOlchami();
+        scrollToBottom();
+        gapAylan(gap);
+    }
+
+    function gapTugat(xabar) {
+        const men = gap;
+        if (!men) return;
+        gap = null;
+        men.tinglov?.bekor();
+        men.davom?.();
+        ovozToxta();
+        qiz?.tingla(false);
+        document.querySelector('.chat-panel').classList.remove('is-suhbat');
+        $('gapYop').hidden = true;
+        gapHolati('tayyor');
+        sahnaOlchami();
+        autosize();
+        if (personaj !== 'oddiy') $('gapBtn').focus();
+        if (xabar) toast(xabar, 'error');
+    }
+
+    async function gapAylan(men) {
+        const pauza = (izoh) => new Promise((ok) => {
+            men.jim = 0;
+            men.davom = ok;
+            gapHolati('pauza', izoh);
+        });
+        while (gap === men) {
+            if (state.quota.remaining <= 0) return gapTugat(`Kunlik ${state.quota.limit} ta urinish tugadi. Ertaga yangilanadi.`);
+            let matn = '';
+            try {
+                const { tingla } = await tinglagich;
+                if (gap !== men) return;
+                gapHolati('tinglayapti');
+                men.tinglov = tingla({
+                    audio,
+                    qisman: (t) => { if (gap === men) $('gapMatn').textContent = t; },
+                    daraja: (d) => $('gap').style.setProperty('--d', d.toFixed(2)),
+                });
+                qizTayyor()?.tingla(true);
+                matn = await men.tinglov.natija;
+            } catch (err) {
+                men.tinglov = null;
+                qiz?.tingla(false);
+                if (gap === men) await pauza(tinglashXatosi(err));
+                continue;
+            }
+            men.tinglov = null;
+            qiz?.tingla(false);
+            if (gap !== men) return;
+            if (!matn) {   // jim turilsa mikrofon cheksiz yoniq qolmaydi
+                if (++men.jim >= 2) await pauza('Sizni eshitmadim. Tayyor bo\'lsangiz, bosing.');
+                continue;
+            }
+            men.jim = 0;
+            $('gapMatn').textContent = matn;
+            gapHolati('oylayapti');
+            const javob = await submit(matn);
+            if (gap !== men) return;
+            if (state.adminPassword) return gapTugat();
+            if (!javob) {
+                if (state.quota.remaining > 0) await pauza('Javob kelmadi. Qayta urinish uchun bosing.');
+                continue;
+            }
+            await gapirish;
+            await new Promise((ok) => setTimeout(ok, 250));   // karnaydagi ovoz dumi mikrofonga tushmasin
+        }
+    }
+
+    function gapBosildi() {
+        audioTayyor();
+        if (!gap) return gapBoshla();
+        if (gap.davom) { const davom = gap.davom; gap.davom = null; davom(); }
+        else if (gap.tinglov) gap.tinglov.tugat();
+        else ovozToxta();
+    }
+
+    function ovozTugmasi() {
+        const b = $('ovozBtn');
+        b.hidden = personaj === 'oddiy';
+        b.setAttribute('aria-pressed', String(ovozYoniq));
+        b.title = ovozYoniq ? 'Ovoz yoniq' : 'Ovoz o\'chiq';
+    }
+
+    function qizJavobi(matn, xato, kartali) {   // javobga qarab yuz va harakat
+        if (!xato) gapirish = gapirtir(matn);
+        const q = qizTayyor();
+        if (!q) return;
+        q.kayfiyat(xato ? 'sad' : kartali ? 'surprised' : 'happy', xato ? 4 : 1.6);
+        if (xato) return;
+        if (/\b(salom|assalom|xayr)/i.test(matn.slice(0, 60))) qolSilkit();
+    }
 
     // ── Yordamchilar ──
     function deviceId() {
@@ -264,7 +550,7 @@
         document.documentElement.dataset.theme = state.theme;
         localStorage.setItem(LS_THEME, state.theme);
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = state.theme === 'light' ? '#eef2e7' : '#050704';
+        if (meta) meta.content = state.theme === 'light' ? '#edf4ef' : '#0f1424';
         const sun = $('themeSunBtn');
         const moon = $('themeMoonBtn');
         if (sun) sun.setAttribute('aria-pressed', String(state.theme === 'light'));
@@ -479,6 +765,7 @@
             toast('Javob kutilmoqda. Iltimos, biroz kuting.');
             return;
         }
+        ovozToxta();
         state.activeId = id;
         localStorage.setItem(LS_ACTIVE, id);
         state.messages = loadMessages(id);
@@ -492,6 +779,7 @@
             toast('Javob kutilmoqda. Iltimos, biroz kuting.');
             return;
         }
+        ovozToxta();
         // Bo'sh suhbat tarixga yozilmaydi.
         state.activeId = null;
         state.messages = [];
@@ -558,6 +846,7 @@
         });
         scrollToBottom(false);
         updateComposerState();
+        sahnaOlchami();
     }
 
     function buildMessageRow(msg, index) {
@@ -571,8 +860,9 @@
             avatar.textContent = userInitial();
         } else {
             const img = document.createElement('img');
-            img.src = '../Ai/Ai.png';
-            img.alt = 'AnimeUz Ai';
+            const kim = PERSONAJ[msg.kim] || PERSONAJ.oddiy;
+            img.src = kim.rasm;
+            img.alt = kim.nom;
             avatar.appendChild(img);
         }
 
@@ -1059,7 +1349,7 @@
         row.className = 'msg-row bot';
         row.id = 'typingIndicator';
         row.innerHTML = `
-            <div class="msg-avatar"><img src="../Ai/Ai.png" alt="AnimeUz Ai"></div>
+            <div class="msg-avatar"><img src="${PERSONAJ[personaj].rasm}" alt="${PERSONAJ[personaj].nom}"></div>
             <div class="msg-content">
                 <div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>
             </div>`;
@@ -1075,7 +1365,9 @@
 
     // ── Xabar amallari ──
     function addMessage(role, text) {
-        state.messages.push({ role, text, ts: Date.now() });
+        const msg = { role, text, ts: Date.now() };
+        if (role === 'bot' && personaj !== 'oddiy') msg.kim = personaj;
+        state.messages.push(msg);
         ensureSession();
         saveMessages();
         touchSession();
@@ -1129,28 +1421,32 @@
         toast('Fayl yuklab olindi.', 'success');
     }
 
-    function speakMessage(text, btn) {
+    function speakMessage(msg, btn) {
+        const oldingi = state.speakingBtn;
+        ovozToxta();
+        if (oldingi === btn) return;
+        audioTayyor();
+        state.speakingBtn = btn;
+        btn.classList.add('is-on');
+        const men = ovozNavbat;
+        const kim = msg.kim || (personaj === 'oddiy' ? '' : personaj);
+        (kim ? ovozBer(msg.text, kim, men) : Promise.resolve(false)).then((bor) => {
+            if (!bor && men === ovozNavbat) brauzerOvozi(msg.text);
+        });
+    }
+
+    function brauzerOvozi(text) {   // Gemini ovozi bo'lmasa: brauzerning o'zi o'qiydi, spektri olinmaydi, lab taxminiy qimirlaydi
         if (!('speechSynthesis' in window)) {
+            ovozToxta();
             toast('Brauzeringiz ovozli o\'qishni qo\'llamaydi.', 'error');
             return;
         }
-        window.speechSynthesis.cancel();
-        if (state.speakingBtn === btn) {
-            btn.classList.remove('is-on');
-            state.speakingBtn = null;
-            return;
-        }
-        if (state.speakingBtn) state.speakingBtn.classList.remove('is-on');
-
+        const men = ovozNavbat;
         const utterance = new SpeechSynthesisUtterance(plainText(text));
         utterance.lang = 'uz-UZ';
         utterance.rate = 1;
-        state.speakingBtn = btn;
-        btn.classList.add('is-on');
-        utterance.onend = utterance.onerror = () => {
-            btn.classList.remove('is-on');
-            if (state.speakingBtn === btn) state.speakingBtn = null;
-        };
+        qizTayyor()?.gapir(600);
+        utterance.onend = utterance.onerror = () => { if (men === ovozNavbat) ovozToxta(); };
         window.speechSynthesis.speak(utterance);
     }
 
@@ -1193,7 +1489,7 @@
                 updateMessageFeedback(index, btn.dataset.action);
                 break;
             case 'speak':
-                speakMessage(msg.text, btn);
+                speakMessage(msg, btn);
                 break;
             case 'download':
                 downloadMessage(msg, index);
@@ -1316,10 +1612,11 @@
     async function submit(text) {
         const source = state.adminPassword ? adminInput.value : input.value;
         const raw = String(text ?? source).trim();
-        if (!raw || state.waiting) return;
+        if (!raw || state.waiting) return false;
+        if (personaj !== 'oddiy' && ovozYoniq) audioTayyor();
         if (state.quota.remaining <= 0 && !state.adminPassword) {
             toast(`Kunlik ${state.quota.limit} ta urinish tugadi. Ertaga yangilanadi.`, 'error');
-            return;
+            return false;
         }
 
         const display = state.adminPassword ? '••••••' : raw;
@@ -1332,17 +1629,23 @@
         } else {
             input.value = '';
             autosize();
-            input.focus();
+            if (!gap) input.focus();
         }
 
-        await requestReply(apiMessage, display);
+        return requestReply(apiMessage, display);
     }
 
     async function requestReply(apiMessage, displayMessage = '') {
-        if (state.waiting) return;
+        if (state.waiting) return false;
+        let boldi = false;
         state.waiting = true;
         updateComposerState();
         showTyping();
+        ovozToxta();
+        qizTayyor()?.oyla(true);
+        // Oxirgi savolning o'zi alohida ketadi; xato xabarlari va yashirilgan parol tarixga kirmaydi
+        const tarix = state.messages.slice(0, -1).filter((m) => m.text && !m.text.startsWith('⚠️') && !m.text.startsWith('•••'))
+            .slice(-6).map((m) => ({ role: m.role, text: m.text.slice(0, 500) }));
 
         try {
             const res = await fetch('/api/ai/chat', {
@@ -1352,6 +1655,9 @@
                     message: apiMessage,
                     admin_password_mode: state.adminPassword,
                     device_id: DEVICE_ID,
+                    personaj: personaj === 'oddiy' ? '' : personaj,
+                    tarix: state.adminPassword ? [] : tarix,
+                    ovozli: !!gap,
                 }),
             });
 
@@ -1374,7 +1680,9 @@
             }
 
             if (res.ok && data.ok) {
+                boldi = true;
                 addMessage('bot', data.reply || 'Javob bo\'sh keldi.');
+                qizJavobi(data.reply || '', false, /\[(ANIME|ANILIST)_CARD:/.test(data.reply || ''));
                 if (data.admin_ok) {
                     if (data.admin_token) localStorage.setItem('az_admin_token', data.admin_token);
                     setTimeout(() => { window.location.href = data.admin_url || '/admin'; }, 500);
@@ -1382,6 +1690,7 @@
             } else {
                 const errorText = data.error || 'Serverga ulanib bo\'lmadi.';
                 addMessage('bot', `⚠️ ${errorText}`);
+                qizJavobi('', true);
                 if (res.status === 429) {
                     toast('Kunlik limit tugadi.', 'error');
                     loadQuota();
@@ -1390,12 +1699,15 @@
         } catch (err) {
             console.error('AI so\'rov xatosi:', err);
             addMessage('bot', '⚠️ Tarmoq xatosi. Iltimos, keyinroq qayta urinib ko\'ring.');
+            qizJavobi('', true);
         } finally {
             removeTyping();
+            qiz?.oyla(false);
             state.waiting = false;
             updateComposerState();
             scrollToBottom();
         }
+        return boldi;
     }
 
     // ── Composer ──
@@ -1407,6 +1719,7 @@
     function setOption(name, btn) {
         state.options[name] = !state.options[name];
         btn.setAttribute('aria-pressed', String(state.options[name]));
+        $('qoshimchaBtn').classList.toggle('bor', state.options.reasoning || state.options.research);
     }
 
     function appendToInput(text) {
@@ -1416,57 +1729,37 @@
         input.focus();
     }
 
-    function initSpeech() {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function initSpeech() {   // yozish maydoniga ovoz bilan matn kiritish
         const micBtn = $('micBtn');
-        if (!SpeechRecognition) {
-            micBtn.addEventListener('click', () => toast('Brauzeringiz ovozli kiritishni qo\'llamaydi.', 'error'));
-            return;
-        }
-
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'uz-UZ';
-        recognition.interimResults = false;
-        recognition.continuous = false;
-        recognition.maxAlternatives = 1;
-
-        let listening = false;
-
-        recognition.onresult = (event) => {
-            const transcript = event.results?.[0]?.[0]?.transcript || '';
-            if (transcript) appendToInput(transcript);
-        };
-        recognition.onerror = (event) => {
-            listening = false;
-            micBtn.classList.remove('is-recording');
-            micBtn.setAttribute('aria-pressed', 'false');
-            if (event.error === 'not-allowed') toast('Mikrofonga ruxsat berilmagan.', 'error');
-            else if (event.error !== 'aborted') toast('Ovozni eshitib bo\'lmadi. Qayta urinib ko\'ring.', 'error');
-        };
-        recognition.onend = () => {
-            listening = false;
-            micBtn.classList.remove('is-recording');
-            micBtn.setAttribute('aria-pressed', 'false');
-        };
-
-        micBtn.addEventListener('click', () => {
-            if (state.quota.remaining <= 0) {
-                toast('Kunlik limit tugadi.', 'error');
-                return;
-            }
-            if (listening) {
-                recognition.stop();
-                return;
-            }
+        let tinglov = null;
+        micBtn.addEventListener('click', async () => {
+            if (tinglov) { tinglov.tugat(); return; }
+            audioTayyor();
+            ovozToxta();
+            tinglov = { tugat() {}, bekor() {} };   // modul yuklanguncha ikkinchi bosish yangi tinglashni ochmaydi
+            micBtn.classList.add('is-recording');
+            micBtn.setAttribute('aria-pressed', 'true');
+            toast('Gapiring...');
             try {
-                recognition.start();
-                listening = true;
-                micBtn.classList.add('is-recording');
-                micBtn.setAttribute('aria-pressed', 'true');
-                toast('Gapiring...');
-            } catch {
-                toast('Mikrofonni ishga tushirib bo\'lmadi.', 'error');
+                const { tingla } = await tinglagich;
+                tinglov = tingla({ audio });
+                const matn = await tinglov.natija;
+                if (matn) appendToInput(matn); else toast('Eshitmadim. Qayta urinib ko\'ring.');
+            } catch (err) {
+                toast(tinglashXatosi(err), 'error');
+            } finally {
+                tinglov = null;
+                micBtn.classList.remove('is-recording');
+                micBtn.setAttribute('aria-pressed', 'false');
             }
+        });
+        $('gapBtn').addEventListener('click', () => { tinglov?.bekor(); gapBosildi(); });
+        $('gapYop').addEventListener('click', () => gapTugat());
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && gap && $('animeModal').hidden) gapTugat(); });
+        document.addEventListener('visibilitychange', () => {   // sahifadan chiqilsa mikrofon o'chadi
+            if (!document.hidden) return;
+            tinglov?.bekor();
+            if (gap?.tinglov) { gap.jim = 9; gap.tinglov.bekor(); }
         });
     }
 
@@ -1490,6 +1783,11 @@
         }
     });
 
+    $('qoshimchaBtn').addEventListener('click', (event) => {
+        const ochiq = $('qoshimcha').hidden;
+        $('qoshimcha').hidden = !ochiq;
+        event.currentTarget.setAttribute('aria-expanded', String(ochiq));
+    });
     $('reasoningBtn').addEventListener('click', (event) => setOption('reasoning', event.currentTarget));
     $('researchBtn').addEventListener('click', (event) => setOption('research', event.currentTarget));
 
@@ -1524,11 +1822,9 @@
         }
     });
 
-    document.querySelectorAll('#quickPrompts button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const prompt = btn.dataset.prompt || btn.textContent;
-            submit(prompt);
-        });
+    $('quickPrompts').addEventListener('click', (event) => {
+        const btn = event.target.closest('button');
+        if (btn) submit(btn.dataset.prompt);
     });
 
     // Theme
@@ -1666,6 +1962,19 @@
         }
 
         renderAll();
+        const saqlangan = localStorage.getItem(LS_PERSONAJ);
+        personajTanla(saqlangan || (navigator.connection && navigator.connection.saveData ? 'oddiy' : 'maktab'));
+        $('suhbatdosh').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (b && b.dataset.personaj !== personaj) personajTanla(b.dataset.personaj);
+        });
+        $('ovozBtn').addEventListener('click', () => {
+            ovozYoniq = !ovozYoniq;
+            localStorage.setItem(LS_OVOZ, ovozYoniq ? 'on' : 'off');
+            if (ovozYoniq) audioTayyor(); else ovozToxta();
+            ovozTugmasi();
+        });
+        input.addEventListener('input', () => qizTayyor()?.qara(-0.5, -0.6));   // yozayotganda yozuvga qaraydi
         renderHistory();
         loadQuota();
         loadRemoteSessions();

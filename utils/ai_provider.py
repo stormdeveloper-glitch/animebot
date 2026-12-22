@@ -5,6 +5,7 @@ Qoidalar:
 - Faqat BEPUL modellar ishlatiladi (OpenRouter `pricing.prompt/completion == 0`).
 - Bitta model limitiga yetsa (429/402/5xx/timeout), u cooldown'ga o'tadi va
   so'rov avtomatik keyingi modelga uzatiladi.
+- Gemini oxirgi zaxira: bepul modellarning hech biri javob bermaganda, kunlik chegara ichida.
 - OpenAI/ChatGPT ishlatilmaydi.
 
 Bu modul `utils.ai_assistant`, `utils.ai_router` va `web_server.get_ai_reply`
@@ -21,6 +22,9 @@ from config import (
     AI_MAX_MODEL_ATTEMPTS,
     AI_MODEL_COOLDOWN_SECONDS,
     AI_PROVIDER_ORDER,
+    GEMINI_API_KEY,
+    GEMINI_CHAT_DAILY,
+    GEMINI_CHAT_MODEL,
     GROQ_API_KEY,
     GROQ_MODEL_GENERAL,
     OPENROUTER_API_KEY,
@@ -52,6 +56,8 @@ _PREFERRED_KEYWORDS = (
 _free_models_cache: dict = {"ts": 0.0, "models": []}
 _cooldowns: dict[str, float] = {}
 _last_used: dict[str, str] = {}
+_gemini_kun = {"kun": 0, "soni": 0}   # shortcut: xotirada sanaladi, server qayta yonsa noldan boshlanadi; bir nechta server bo'lsa bazaga o'tkazing
+_GEMINI_VAQTI = 15   # sekin bepul modellar umumiy vaqtni yeb qo'ymasin: zaxiraga shuncha soniya qoldiriladi
 
 
 def _is_free_model(model: dict) -> bool:
@@ -238,6 +244,35 @@ async def _call_groq(
     return True, text, None
 
 
+async def _call_gemini(messages: list[dict], max_tokens: int, timeout: float) -> tuple[bool, str | None, float | None]:
+    _gemini_kun["soni"] += 1
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                headers={"Authorization": f"Bearer {GEMINI_API_KEY}"},
+                # o'ylash tokenlari ham max_tokens ichida ketadi, shuning uchun joy qoldiriladi
+                json={"model": GEMINI_CHAT_MODEL, "messages": messages, "max_tokens": max_tokens * 2, "reasoning_effort": "low"},
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp:
+                if resp.status != 200:
+                    print(f"⚠️ Gemini xatosi ({resp.status}): {(await resp.text())[:200]}")
+                    return False, None, _retry_after_seconds(resp)
+                data = await resp.json()
+        text = (data["choices"][0]["message"]["content"] or "").strip()
+    except Exception as exc:
+        print(f"⚠️ Gemini ulanish xatosi: {type(exc).__name__}")
+        return False, None, None
+    return bool(text), text or None, None
+
+
+def _gemini_mumkin() -> bool:
+    bugun = int(time.time() // 86400)
+    if _gemini_kun["kun"] != bugun:
+        _gemini_kun.update(kun=bugun, soni=0)
+    return bool(GEMINI_API_KEY) and _gemini_kun["soni"] < GEMINI_CHAT_DAILY and not _is_cooling(_cooldown_key("gemini", GEMINI_CHAT_MODEL))
+
+
 async def _candidates(max_attempts: int) -> list[tuple[str, str]]:
     candidates: list[tuple[str, str]] = []
     order = AI_PROVIDER_ORDER or ["openrouter"]
@@ -256,7 +291,10 @@ async def _candidates(max_attempts: int) -> list[tuple[str, str]]:
         cooling.sort(key=lambda pm: _cooldowns.get(_cooldown_key(*pm), 0))
         available.extend(cooling)
 
-    return available[:max_attempts]
+    available = available[:max_attempts]
+    if _gemini_mumkin():
+        available.append(("gemini", GEMINI_CHAT_MODEL))   # doim oxirida: boshqalari javob bersa, Gemini limiti sarflanmaydi
+    return available
 
 
 async def chat_completion(
@@ -275,20 +313,25 @@ async def chat_completion(
     limit = max_attempts or AI_MAX_MODEL_ATTEMPTS
     candidates = await _candidates(limit)
     if not candidates:
-        print("❌ AI provayder sozlanmagan (OPENROUTER_API_KEY / GROQ_API_KEY yo'q).")
+        print("❌ AI provayder sozlanmagan (OPENROUTER_API_KEY / GROQ_API_KEY / GEMINI_API_KEY yo'q).")
         return None
 
+    zaxira = candidates[-1][0] == "gemini"
     for provider, model in candidates:
         attempt_timeout = timeout
         if deadline is not None:
             remaining = deadline - time.monotonic()
+            if zaxira and provider != "gemini":
+                remaining -= _GEMINI_VAQTI
             if remaining <= 3:
-                break
+                continue
             attempt_timeout = min(timeout, remaining)
 
         key = _cooldown_key(provider, model)
         if provider == "openrouter":
             ok, text, retry_after = await _call_openrouter(model, messages, temperature, max_tokens, attempt_timeout)
+        elif provider == "gemini":
+            ok, text, retry_after = await _call_gemini(messages, max_tokens, attempt_timeout)
         else:
             ok, text, retry_after = await _call_groq(model, messages, temperature, max_tokens, attempt_timeout)
 

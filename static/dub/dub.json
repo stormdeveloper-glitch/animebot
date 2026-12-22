@@ -1,0 +1,15 @@
+[
+  {"id": "aniverse", "nom": "AniVerse UZ", "kalit": ["aniverse"]},
+  {"id": "animoria", "nom": "AniMoria", "kalit": ["animoria"]},
+  {"id": "animakon", "nom": "Animakon", "kalit": ["animakon"]},
+  {"id": "anilovers", "nom": "Ani Lovers", "kalit": ["anilovers"]},
+  {"id": "zei", "nom": "Zei Dubbing", "kalit": ["zei"]},
+  {"id": "cosmos", "nom": "Cosmos Dubbing", "kalit": ["cosmos", "cosmas"]},
+  {"id": "ondubing", "nom": "On Dubing", "kalit": ["ondub"]},
+  {"id": "aster", "nom": "Aster Dubbing", "kalit": ["aster"]},
+  {"id": "dubnex", "nom": "DubNex Dubbing", "kalit": ["dubnex"]},
+  {"id": "meteor", "nom": "Meteor Dubbing", "kalit": ["meteor"]},
+  {"id": "animizuri", "nom": "AniMizuri Dub", "kalit": ["animizuri", "mizuri"]},
+  {"id": "meduza", "nom": "Meduza Dubbing", "kalit": ["meduza"]},
+  {"id": "anibro", "nom": "AniBro", "kalit": ["anibro"]}
+]

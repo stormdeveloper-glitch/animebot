@@ -227,6 +227,10 @@ async def _init_postgres():
         # Edit qaysi animedan — admin paneldan bog'lanadi (bot va ilova havolasi uchun)
         await conn.execute("ALTER TABLE anime_edits ADD COLUMN IF NOT EXISTS anime_id INTEGER DEFAULT NULL")
 
+        await conn.execute("ALTER TABLE animelar ADD COLUMN IF NOT EXISTS ilovasiz INTEGER DEFAULT 0")
+        await conn.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS vip_days INTEGER DEFAULT NULL")
+        await conn.execute("ALTER TABLE payments ADD COLUMN IF NOT EXISTS bill_id VARCHAR(128) DEFAULT NULL")
+
         # Default texts
         await conn.execute("INSERT INTO bot_texts (key, value) VALUES ('guide', '📚 Foydalanish qo''llanmasi...') ON CONFLICT DO NOTHING")
         await conn.execute("INSERT INTO bot_texts (key, value) VALUES ('ads', '💵 Reklama va Homiylik...') ON CONFLICT DO NOTHING")
@@ -519,6 +523,15 @@ async def init_sqlite_db():
             await db.execute("ALTER TABLE anime_edits ADD COLUMN anime_id INTEGER DEFAULT NULL")
         except Exception:
             pass  # Ustun allaqachon bor
+        for ddl in (
+            "animelar ADD COLUMN ilovasiz INTEGER DEFAULT 0",  # 1 — ilovalarda ko'rinmaydi (bot va saytda bor)
+            "payments ADD COLUMN vip_days INTEGER DEFAULT NULL",  # TezCheck to'lovi
+            "payments ADD COLUMN bill_id TEXT DEFAULT NULL",
+        ):
+            try:
+                await db.execute(f"ALTER TABLE {ddl}")
+            except Exception:
+                pass  # Ustun allaqachon bor
         # Default sozlamalar
         await db.execute("INSERT OR IGNORE INTO bot_settings (key, value) VALUES ('vip_price', '5000')")
         await db.execute("INSERT OR IGNORE INTO bot_settings (key, value) VALUES ('vip_currency', 'so''m')")

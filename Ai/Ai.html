@@ -4,14 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050704">
+    <meta name="theme-color" content="#0f1424">
     <title>AnimeUz Ai - ANIME UZ</title>
-    <link rel="icon" type="image/png" href="../Ai/Ai.png">
+    <link rel="icon" type="image/png" href="/Ai/Ai.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400..700&family=Golos+Text:wght@400;600;700;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="../Ai/Ai.css">
+    <link rel="stylesheet" href="/static/genga.css?v=14">
+    <link rel="stylesheet" href="/Ai/Ai.css?v=8">
 </head>
 
 <body>
@@ -149,12 +150,19 @@
                 <!-- Chat panel -->
                 <main class="chat-panel">
                     <div class="chat-head">
-                        <div class="brand-chip">
-                            <span class="brand-orb" aria-hidden="true"></span>
-                            <span>AnimeUz Ai</span>
+                        <div class="suhbatdosh" id="suhbatdosh" role="group" aria-label="Suhbatdoshni tanlang">
+                            <button type="button" data-personaj="maktab" aria-pressed="false" title="Yumina: quvnoq sinfdosh"><img src="/static/qiz3d/yuz-maktab.webp" alt="" width="34" height="34"><span>Yumina</span></button>
+                            <button type="button" data-personaj="qish" aria-pressed="false" aria-label="Qishki Yumina" title="Yumina: mehribon va xotirjam"><img src="/static/qiz3d/yuz-qish.webp" alt="" width="34" height="34"><span>Qishki</span></button>
+                            <button type="button" data-personaj="texno" aria-pressed="false" aria-label="Yumina 2050" title="Yumina: 2050-yildan kelgan hazilkash"><img src="/static/qiz3d/yuz-texno.webp" alt="" width="34" height="34"><span>2050</span></button>
+                            <button type="button" data-personaj="oddiy" aria-pressed="false" title="Personajsiz oddiy yordamchi"><img src="/Ai/Ai.png" alt="" width="34" height="34"><span>AnimeUz Ai</span></button>
                         </div>
 
                         <div class="chat-menu-wrap">
+                            <button class="icon-btn" type="button" id="ovozBtn" aria-label="Yuminaning ovozi" title="Yuminaning ovozi" aria-pressed="true" hidden>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 9v6h4l5 4V5L8 9H4Z" /><path class="bor" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /><path class="yoq" d="m17 9.5 5 5m0-5-5 5" />
+                                </svg>
+                            </button>
                             <button class="icon-btn" type="button" id="chatMenuBtn" aria-label="Chat menyusi"
                                 aria-expanded="false" aria-haspopup="true">
                                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -171,16 +179,35 @@
                         </div>
                     </div>
 
+                    <div class="suhbat-qator">
+                    <div class="sahna" id="sahna" hidden>
+                        <canvas id="sahnaRasm" tabindex="0" role="img" aria-label="Yumina, jonli 3D ko'rinish. Strelkalar aylantiradi."></canvas>
+                        <p id="sahnaHolat" role="status"></p>
+                        <div class="gap" id="gap" data-holat="tayyor">
+                            <p class="gap-matn" id="gapMatn"></p>
+                            <p class="gap-holat" id="gapHolat" role="status"></p>
+                            <div class="gap-tugmalar">
+                                <button type="button" class="gap-btn" id="gapBtn" aria-label="Yumina bilan gaplashish">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <g class="i-mik"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></g>
+                                        <path class="i-tolqin" d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+                                        <path class="i-pauza" d="M9 6v12M15 6v12" />
+                                    </svg>
+                                    <span>Gaplashish</span>
+                                </button>
+                                <button type="button" class="gap-yop" id="gapYop" aria-label="Suhbatni tugatish" title="Suhbatni tugatish" hidden>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                                </button>
+                            </div>
+                            <p class="gap-izoh">O'zbekcha gapiring, Yumina eshitadi. Ovozingiz matnga aylantirish uchun brauzer yoki Google xizmatiga yuboriladi, saytda saqlanmaydi.</p>
+                        </div>
+                    </div>
                     <div class="chat-body" id="chatBody">
                         <section class="welcome" id="welcome">
-                            <div class="orb" aria-hidden="true">
-                                <span class="orb-core"></span>
-                                <span class="orb-ring"></span>
-                                <span class="orb-ring orb-ring--2"></span>
-                            </div>
+                            <div class="orb" aria-hidden="true"><canvas data-mini="colour" width="360" height="360"></canvas></div>
                             <h1 class="welcome-title">
                                 <span id="greetingPrefix">Xayrli tong</span>, <span id="greetName">do'stim</span>!<br>
-                                Sizga qanday yordam beray?
+                                <span id="welcomeLine">Sizga qanday yordam beray?</span>
                             </h1>
                             <div class="quick-prompts" id="quickPrompts">
                                 <button type="button" data-prompt="Eng mashhur animelar qaysi?">Top animelar</button>
@@ -197,28 +224,51 @@
                         <div class="chat-messages" id="chatMessages" aria-live="polite" aria-relevant="additions"></div>
                     </div>
 
+                    </div>
+
                     <div class="composer-wrap">
                         <form class="composer" id="composer" autocomplete="off">
                             <div class="composer-top">
-                                <svg class="composer-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.2 6.2l2.8 2.8M15 15l2.8 2.8M17.8 6.2 15 9M9 15l-2.8 2.8" />
-                                </svg>
+                                <button class="round-btn" type="button" id="qoshimchaBtn" aria-label="Qo'shimcha imkoniyatlar" title="Fayl, havola, fikrlash, chuqur qidiruv" aria-expanded="false" aria-controls="qoshimcha">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                                </button>
                                 <label class="sr-only" for="messageInput">Xabar matni</label>
                                 <textarea id="messageInput" rows="1" maxlength="800"
                                     placeholder="So'rovingizni yozing - AnimeUz Ai qolganini bajaradi..."></textarea>
                                 <label class="sr-only" for="adminPasswordInput">Admin paroli</label>
                                 <input type="password" id="adminPasswordInput" class="admin-password-input" hidden
                                     autocomplete="off" maxlength="200" placeholder="Admin parolini kiriting...">
+                                <div class="actions-right">
+                                    <span class="quota-badge" id="quotaBadge" title="Kunlik bepul urinishlar">
+                                        <span id="quotaText">20/20</span>
+                                    </span>
+
+                                    <button class="round-btn" type="button" id="micBtn" aria-label="Ovozli kiritish"
+                                        aria-pressed="false">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="9" y="3" width="6" height="11" rx="3" />
+                                            <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
+                                        </svg>
+                                    </button>
+
+                                    <button class="send-btn" type="submit" id="sendBtn" aria-label="Yuborish">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 3 10.5 13.5" />
+                                            <path d="M21 3 14.5 21l-4-7.5L3 9.5 21 3Z" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="composer-actions">
+                            <div class="composer-actions" id="qoshimcha" hidden>
                                 <div class="actions-left">
                                     <button class="round-btn" type="button" id="attachBtn" aria-label="Fayl biriktirish"
                                         title="Matnli fayl biriktirish">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                            stroke-linecap="round" aria-hidden="true">
-                                            <path d="M12 5v14M5 12h14" />
+                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="m20 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l8.7-8.7a3.3 3.3 0 0 1 4.7 4.7l-8.7 8.7a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
                                         </svg>
                                     </button>
                                     <input type="file" id="fileInput" accept=".txt,.md,.log,.json,.csv" hidden>
@@ -256,28 +306,6 @@
                                     </button>
                                 </div>
 
-                                <div class="actions-right">
-                                    <span class="quota-badge" id="quotaBadge" title="Kunlik bepul urinishlar">
-                                        <span id="quotaText">5/5</span>
-                                    </span>
-
-                                    <button class="round-btn" type="button" id="micBtn" aria-label="Ovozli kiritish"
-                                        aria-pressed="false">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect x="9" y="3" width="6" height="11" rx="3" />
-                                            <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
-                                        </svg>
-                                    </button>
-
-                                    <button class="send-btn" type="submit" id="sendBtn" aria-label="Yuborish">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M21 3 10.5 13.5" />
-                                            <path d="M21 3 14.5 21l-4-7.5L3 9.5 21 3Z" />
-                                        </svg>
-                                    </button>
-                                </div>
                             </div>
                         </form>
                         <p class="composer-note" id="quotaNote" hidden></p>
@@ -322,7 +350,8 @@
 
     <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-    <script src="../Ai/Ai.js" defer></script>
+    <script src="/static/genga.js?v=14" defer></script><script src="/static/qor.js?v=4" data-sahna="yengil" defer></script>
+    <script src="/Ai/Ai.js?v=9" defer></script>
 </body>
 
 </html>

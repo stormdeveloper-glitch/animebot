@@ -67,7 +67,8 @@
 
 AI chat faqat **bepul** modellar bilan ishlaydi. Asosiy provayder — OpenRouter
 (`:free` modellari). Bitta model limitiga yetsa yoki javob bermasa, tizim
-avtomatik keyingi bepul modelga o'tadi. OpenAI/ChatGPT ishlatilmaydi.
+avtomatik keyingi bepul modelga o'tadi. Hech biri javob bermasa va `GEMINI_API_KEY`
+bo'lsa, oxirgi zaxira sifatida Gemini ishlaydi (kunlik chegara bilan). OpenAI/ChatGPT ishlatilmaydi.
 
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...
@@ -76,8 +77,8 @@ OPENROUTER_MODELS=
 # ixtiyoriy zaxira provayder
 GROQ_API_KEY=
 AI_PROVIDER_ORDER=openrouter,groq
-AI_DAILY_LIMIT=5
-AI_QUOTA_TZ_OFFSET=5
+# ixtiyoriy: Yuminaning ovozi va suhbatdagi oxirgi zaxira model
+GEMINI_API_KEY=
 # Anime kartalari keshi (poster + ma'lumot)
 AI_CACHE_REFRESH_HOURS=12
 AI_CACHE_TTL_SECONDS=43200
@@ -85,7 +86,7 @@ AI_CACHE_TTL_SECONDS=43200
 
 Kunlik limit har bir foydalanuvchi (yoki qurilma) uchun umumiy bo'lib, har kuni
 Toshkent vaqti bilan 00:00 da yangilanadi. Ishlatilmagan urinishlar keyingi
-kunga o'tmaydi.
+kunga o'tmaydi. Limitlar va Gemini modellari `config.py` ning o'zida yozilgan.
 
 `/ai` sahifasidagi AniList kartalari bosilganda to'liq ma'lumot oynasi ochiladi.
 Posterlar serverda `data/cache/posters/anilist/`, ma'lumotlar
@@ -291,6 +292,14 @@ MAIN_CHANNEL_ID=-1001234567890
 # Asosiy kanal username
 MAIN_CHANNEL_USERNAME=@anime_movie_uz
 ```
+
+### 💳 VIP to'lovi: TezCheck (Click / Payme)
+
+1. [tezcheck.uz](https://tezcheck.uz) kabinetidan API kalit va kassa kodini oling: `TEZCHECK_API_KEY`, `TEZCHECK_CASH_DESK`.
+2. Kabinetda webhook qo'shing: `https://<domen>/webhooks/tezcheck`, qayta urinishni yoqing. Bir marta ko'rsatiladigan maxfiy kalitni `TEZCHECK_WEBHOOK_SECRET` ga yozing.
+3. Botda super admin sifatida `/tezcheck` yuborib ulanishni tekshiring.
+
+Kalitlar kiritilmasa va klon botlarda VIP eskicha, chek orqali ishlaydi.
 
 > **Eslatma:** `SUPER_ADMIN_ID` va `ADMIN_IDS` `.env` orqali beriladi va DB dan mustaqil ishlaydi.
 
